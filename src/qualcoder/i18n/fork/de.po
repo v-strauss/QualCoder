@@ -31,6 +31,10 @@ msgstr "Es gibt schon eine Relation mit dieser Herkunft: "
 msgid "A role needs a name."
 msgstr "Eine Rolle braucht einen Namen."
 
+#: design/widgets.py:464
+msgid "Add …"
+msgstr "Hinzufügen …"
+
 #: fork_migrations.py:194
 msgid "Backup before QualCoder's database update: "
 msgstr "Sicherung vor dem Datenbank-Update von QualCoder: "
@@ -39,7 +43,11 @@ msgstr "Sicherung vor dem Datenbank-Update von QualCoder: "
 msgid "Backup before the relations database update: "
 msgstr "Sicherung vor dem Datenbank-Update der Relationen: "
 
-#: relations/exchange.py:353
+#: design/widgets.py:463
+msgid "Drag codes, categories or segments here"
+msgstr "Codes, Kategorien oder Segmente hierher ziehen"
+
+#: relations/exchange.py:426
 msgid "Evidence not found: "
 msgstr "Beleg nicht gefunden: "
 
@@ -60,7 +68,7 @@ msgid "Links between coded segments (coded_links) taken over as relations: "
 msgstr ""
 "Als Relationen übernommene Verknüpfungen codierter Segmente (coded_links): "
 
-#: relations/exchange.py:345
+#: relations/exchange.py:418
 msgid "Member not found: "
 msgstr "Beteiligter nicht gefunden: "
 
@@ -68,7 +76,7 @@ msgstr "Beteiligter nicht gefunden: "
 msgid "Merged from relation type:"
 msgstr "Zusammengeführt aus Relationstyp:"
 
-#: relations/coded_links.py:122 relations/exchange.py:374
+#: relations/coded_links.py:122 relations/exchange.py:447
 msgid "New relation types: "
 msgstr "Neue Relationstypen: "
 
@@ -82,7 +90,7 @@ msgstr ""
 "Keine Sicherung möglich, das Datenbank-Update der Relationen wurde "
 "ausgelassen: "
 
-#: relations/exchange.py:376
+#: relations/exchange.py:449
 msgid "Not found in this project:"
 msgstr "In diesem Projekt nicht gefunden:"
 
@@ -90,7 +98,7 @@ msgstr "In diesem Projekt nicht gefunden:"
 msgid "Participants"
 msgstr "Beteiligte"
 
-#: relations/exchange.py:292
+#: relations/exchange.py:364
 msgid "Passage, file missing: "
 msgstr "Fundstelle, Datei fehlt: "
 
@@ -98,7 +106,7 @@ msgstr "Fundstelle, Datei fehlt: "
 msgid "Relation not found."
 msgstr "Relation nicht gefunden."
 
-#: relations/exchange.py:312
+#: relations/exchange.py:389
 msgid "Relation type missing: "
 msgstr "Relationstyp fehlt: "
 
@@ -106,11 +114,11 @@ msgstr "Relationstyp fehlt: "
 msgid "Relation type not found."
 msgstr "Relationstyp nicht gefunden."
 
-#: relations/exchange.py:370
+#: relations/exchange.py:443
 msgid "Relations added: "
 msgstr "Hinzugefügte Relationen: "
 
-#: relations/exchange.py:372
+#: relations/exchange.py:445
 msgid "Relations already present: "
 msgstr "Bereits vorhandene Relationen: "
 
@@ -142,6 +150,10 @@ msgstr "Relationen: übernommene Verknüpfungen codierter Segmente: "
 #: fork_migrations.py:179
 msgid "Relations: passages to check after text edits: "
 msgstr "Relationen: nach Textänderungen zu prüfende Fundstellen: "
+
+#: design/widgets.py:415
+msgid "Remove"
+msgstr "Entfernen"
 
 #: relations/model.py:382
 msgid "Role not found."
@@ -179,11 +191,11 @@ msgstr "Die Fundstelle existiert nicht: "
 msgid "The relation type is still used by relations."
 msgstr "Der Relationstyp wird noch von Relationen verwendet."
 
-#: relations/exchange.py:365
+#: relations/exchange.py:438
 msgid "The relations file cannot be read: "
 msgstr "Die Relationsdatei kann nicht gelesen werden: "
 
-#: relations/exchange.py:261
+#: relations/exchange.py:333
 msgid "The relations file was written by a newer version of the program."
 msgstr "Die Relationsdatei stammt von einer neueren Programmversion."
 
@@ -207,7 +219,7 @@ msgstr "Die Quelle existiert nicht: "
 msgid "The weight must lie between -1 and +1."
 msgstr "Das Gewicht muss zwischen -1 und +1 liegen."
 
-#: relations/exchange.py:259
+#: relations/exchange.py:331
 msgid "This is not a relations file of QualCoder."
 msgstr "Das ist keine Relationsdatei von QualCoder."
 

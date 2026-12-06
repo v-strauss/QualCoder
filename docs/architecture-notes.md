@@ -8,7 +8,7 @@ Stand: 6.12.2026, geprüft gegen QualCoder `8570cbe` (upstream `master`, 4.1 in 
   - `relations/` – Ebene 2: `schema.py` (DDL, Trigger), `model.py` (Datenschicht, `DAT-07`), `hooks.py` (Einstiegspunkte für QualCoder-Code), `exchange.py` (JSON, `RFI-06`), später Oberflächen.
   - `fork_migrations.py` – Migrationen des Forks (`DAT-05`, `DAT-06`).
   - `importers/` – Importer-Schnittstelle und neue Quellarten (ab M4).
-  - `design/` – Tokens, Palette, QSS (ab M2).
+  - `design/` – Design-System: `tokens.py` (alle festen Farben, Größen, Abstände), `style.py` (QSS und Palette), `colors.py` (Kontrast), `icons.py`, `widgets.py` (Bausteine; alles liegt in einer `Pane`), `marks.py` (gestrichelte Beleg-Markierung über dem Text).
   - `fork_i18n.py` – eigene gettext-Domäne `qualcoder_fork` (ab M2), damit `qualcoder.pot` von Upstream nie kollidiert.
 - **Upstream-Dateien nur über einzeilige Haken** der Form
 
@@ -100,8 +100,8 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 | `APP-03`, `NFR-02` | `external_mcp.py` (uvicorn, `127.0.0.1:47363`) nur bei `mcp_external_enabled`; `ai_enable` standardmäßig aus; Abfrage beim ersten Start (`ai_first_startup`) | Regressionstest; Abfrage in M5 abschalten | neu |
 | `APP-05` | `~/.qualcoder` fest eingetragen: `__main__.py:130`, `app.py:58`, `ai_help_index.py:69`, `refi.py:2117`, `report_code_summary.py:508`, `report_file_summary.py:610`, `simple_wordcloud.py:110/113/193`, `view_graph_relations.py:525`; macOS-Bundle-ID `org.ccbogel.qualcoder`; MCP-Port 47363 | ein zentraler Ordnername | Änderung (M5) |
 | `APP-06`, `NFR-06` | torch, transformers, langchain sind feste Abhängigkeiten; KI wird erst bei Bedarf geladen (`ai_runtime.py:28-35`) | Entscheidung in M5 (offene Frage 15) | – |
-| `DES-01`, `DES-02`, `DES-09` | Fusion in `__main__.gui()` 4365ff., Paletten in `themes.py`, `tests/test_themes.py` (drei Namen, Akzent `#f89407`, kein QSS auf Standard-Bedienelementen) | `design/`; QSS nur für Fork-Bausteine | neu |
-| `DES-03` | Noto Sans eingebettet (`GUI/base64_notosans_helper.py`), Einstellungen `font`, `fontsize` (`app.py:1174-1177`) | Inter zusätzlich | neu |
+| `DES-01`, `DES-02`, `DES-09` | Fusion in `__main__.gui()` 4365ff., Paletten in `themes.py`, `tests/test_themes.py` (drei Namen, Akzent `#f89407`, kein QSS auf Standard-Bedienelementen) | `design/`; das QSS sitzt auf der `Pane`, nie auf der Anwendung; eine `Pane` folgt der Palette des Programms (`native` folgt dem System) | neu |
+| `DES-03` | Noto Sans eingebettet (`GUI/base64_notosans_helper.py`), Einstellungen `font`, `fontsize` (`app.py:1174-1177`) | `design/style.font_family()`: Inter, falls in `design/fonts/` vorhanden, sonst Systemschrift (offene Frage 22) | neu |
 | `DES-04` | `qtawesome` mit `mdi6` (rund 510 Aufrufe) | gleiche Icons | – |
 | i18n (Arbeitsanweisung 7) | gettext `_()` mit `qualcoder.pot`, Qt `.ts` für .ui-Dateien, `rebuild_lang.py` | eigene Domäne `qualcoder_fork` | neu |
 | `NFR-09` | Logging nach `~/.qualcoder/QualCoder.log` (`__main__.py:130-157`), Modul-Logger `getLogger(__name__)` | gleiche Logger | – |
