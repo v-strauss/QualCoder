@@ -185,7 +185,7 @@ def export_json(conn: sqlite3.Connection) -> str:
 class ImportReport:
     types_created: list[str] = field(default_factory=list)
     relations_created: int = 0
-    relations_skipped: int = 0  # already in the project (same origin)
+    relations_skipped: int = 0  # already in the project (same origin or same content)
     missing: list[str] = field(default_factory=list)  # members and passages that could not be found
 
 
@@ -234,22 +234,94 @@ class _Resolver:
         return row[0] if row else None
 
 
-def _origin_for_merge(conn, rel: dict, merge_source: str) -> str | None:
-    """Origin to store when relations come from a merged project. None = skip the relation.
+def _origin_for_merge(rel: dict, merge_source: str) -> str:
+    """Origin to store when relations come from a merged project.
     coded_links origins hold ids of the other project, so they get a merge key instead."""
 
     origin = rel.get('origin')
-    exists = lambda o: conn.execute("SELECT 1 FROM relation WHERE origin = ?", [o]).fetchone()
     if origin and not origin.startswith("coded_links:"):
-        return None if exists(origin) else origin
-    key = f"merge:{merge_source}:{rel.get('_relid', rel.get('key'))}"
-    return None if exists(key) else key
+        return origin
+    return f"merge:{merge_source}:{rel.get('_relid', rel.get('key'))}"
+
+
+class _Existing:
+    """Finds the relation of the project that equals a relation of the file.
+
+    Relations with an origin are found by it. All others are compared by content: type,
+    title, memo, status, weight, owner, date, members and evidence, as far as the members and
+    the evidence exist in this project. Meta-members are compared by the content of the
+    relation they point to. Each relation of the project matches once, so real duplicates
+    inside a file stay duplicates."""
+
+    def __init__(self, conn, res: _Resolver, rtids: dict, roles: dict, relations: list[dict]):
+        self.conn, self.res, self.rtids, self.roles = conn, res, rtids, roles
+        self.by_key = {rel['key']: rel for rel in relations}
+        self._file: dict[str, str] = {}
+        self._project: dict[int, str] = {}
+        self.unused: dict[str, list[int]] = {}
+        for (relid,) in conn.execute("SELECT relid FROM relation ORDER BY relid").fetchall():
+            self.unused.setdefault(self._project_content(relid, ()), []).append(relid)
+
+    @staticmethod
+    def _content(values, members, evidence) -> str:
+        return _dump([values, sorted(set(members)), sorted(set(evidence))])
+
+    def _project_content(self, relid: int, path: tuple) -> str:
+        if relid in path:
+            return "cycle"
+        if relid not in self._project:
+            values = self.conn.execute("SELECT rtid, title, memo, status, weight, owner, date FROM relation "
+                                       "WHERE relid = ?", [relid]).fetchone()
+            if values is None:
+                return "missing"
+            members = [_dump([roleid, t, self._project_content(i, (*path, relid)) if t == 'relation' else i])
+                       for roleid, t, i in self.conn.execute(
+                           "SELECT roleid, item_type, item_id FROM relation_member WHERE relid = ?", [relid]).fetchall()]
+            evidence = [_dump(list(e)) for e in self.conn.execute(
+                "SELECT psid, comment FROM relation_evidence WHERE relid = ?", [relid]).fetchall()]
+            content = self._content(list(values), members, evidence)
+            if path:
+                return content  # inside another relation a cycle may have been cut: do not keep
+            self._project[relid] = content
+        return self._project[relid]
+
+    def _file_content(self, key: str, path: tuple) -> str:
+        if key in path:
+            return "cycle"
+        if key not in self._file:
+            rel = self.by_key[key]
+            members = []
+            for m in rel.get('members', []):
+                item = m.get('item') or {}
+                roleid = self.roles.get((rel['type'], m.get('role')))
+                if item.get('type') == 'relation':
+                    target = item.get('relation')
+                    ref = self._file_content(target, (*path, key)) if target in self.by_key else None
+                else:
+                    ref = self.res.item(item)
+                if roleid is not None and ref is not None:
+                    members.append(_dump([roleid, item['type'], ref]))
+            evidence = [_dump([self.res.passages[e['passage']], e.get('comment')]) for e in rel.get('evidence', [])
+                        if e.get('passage') in self.res.passages]
+            weight = rel.get('weight')
+            content = self._content([self.rtids.get(rel.get('type')), rel.get('title'), rel.get('memo'),
+                                     rel.get('status', 'hypothesis'), None if weight is None else float(weight),
+                                     rel.get('owner'), rel.get('date')], members, evidence)
+            if path:
+                return content
+            self._file[key] = content
+        return self._file[key]
+
+    def find(self, rel: dict) -> int | None:
+        same = self.unused.get(self._file_content(rel['key'], ()))
+        return same.pop(0) if same else None
 
 
 def import_data(conn: sqlite3.Connection, data: dict, owner: str = "", autocommit: bool = True,
                 merge_source: str | None = None) -> ImportReport:
-    """Add the content of an export to a project. Relations whose origin is already in the
-    project are skipped, so importing the same file twice adds nothing the second time.
+    """Add the content of an export to a project. Relations that are already there (same origin,
+    or same content, see _Existing) are skipped, so importing the same file twice adds nothing
+    the second time. A relation that was edited after the first import counts as a new one.
     Members and passages whose code, file or coding is missing are left out and listed.
     Args:
         merge_source: name of the merged project (project merge, DAT-08)
@@ -304,21 +376,26 @@ def import_data(conn: sqlite3.Connection, data: dict, owner: str = "", autocommi
             res.passages[p['key']] = cur.lastrowid
 
         created = []
-        for rel in data.get('relations', []):
+        relations = data.get('relations', [])
+        for rel in relations:  # types that are only in the project, not in the file
+            found = None if rel.get('type') in rtids else model.find_type(rel.get('type') or "")
+            if found is not None:
+                rtids[rel['type']] = found.rtid
+                roles.update({(rel['type'], r.name): r.roleid for r in model.roles(found.rtid)})
+        existing_relations = _Existing(conn, res, rtids, roles, relations)
+        for rel in relations:
             rtid = rtids.get(rel.get('type'))
             if rtid is None:
-                existing = model.find_type(rel.get('type') or "")
-                if existing is None:
-                    report.missing.append(tr("Relation type missing: ") + str(rel.get('type')))
-                    continue
-                rtid = rtids[rel['type']] = existing.rtid
-            origin = rel.get('origin')
-            if merge_source is not None:
-                origin = _origin_for_merge(conn, rel, merge_source)
-                if origin is None:
-                    report.relations_skipped += 1
-                    continue
-            elif origin and cur.execute("SELECT 1 FROM relation WHERE origin = ?", [origin]).fetchone():
+                report.missing.append(tr("Relation type missing: ") + str(rel.get('type')))
+                continue
+            origin = rel.get('origin') if merge_source is None else _origin_for_merge(rel, merge_source)
+            if origin:
+                row = cur.execute("SELECT relid FROM relation WHERE origin = ?", [origin]).fetchone()
+                present = row[0] if row else None
+            else:
+                present = existing_relations.find(rel)
+            if present is not None:
+                res.relations[rel['key']] = present  # new meta-relations may point to it
                 report.relations_skipped += 1
                 continue
             weight = rel.get('weight')
@@ -336,10 +413,6 @@ def import_data(conn: sqlite3.Connection, data: dict, owner: str = "", autocommi
         for relid, rel in created:
             for m in rel.get('members', []):
                 roleid = roles.get((rel['type'], m.get('role')))
-                if roleid is None:
-                    row = cur.execute("SELECT roleid FROM rel_role WHERE rtid = (SELECT rtid FROM relation "
-                                      "WHERE relid = ?) AND name = ?", [relid, m.get('role')]).fetchone()
-                    roleid = row[0] if row else None
                 item_id = res.item(m.get('item') or {})
                 if roleid is None or item_id is None:
                     report.missing.append(tr("Member not found: ") + _describe(m.get('item') or {}))
