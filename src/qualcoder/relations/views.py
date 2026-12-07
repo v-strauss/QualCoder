@@ -59,7 +59,7 @@ def install(window) -> None:
     """FORK-HOOK(DES-05), called at the end of MainWindow.init_ui."""
 
     set_language(window.app.settings.get('language', 'en'))  # the docks and the menu are built before a project opens
-    window.relation_views = window.app.relation_views = RelationViews(window)
+    window.relation_views = RelationViews(window)
 
 
 def project_opened(window) -> None:
@@ -89,7 +89,8 @@ class RelationViews(QtCore.QObject):
 
     def __init__(self, window):
         super().__init__(window)
-        self.window, self.app = window, window.app
+        self.window = window
+        self._connected = None  # project events this object listens to
         self.is_open = False
         self.cards: list[RelationCard] = []
         self.overview: Overview | None = None
@@ -106,9 +107,24 @@ class RelationViews(QtCore.QObject):
         self._add_network_tab()
         self._actions: list[QtGui.QAction] = []
         self._build_menu()
-        self.app.project_events.project_data_changed.connect(self._project_data_changed)
+        self._follow_app()
         window.installEventFilter(self)
         self._show_docks(False)
+
+    @property
+    def app(self):
+        """QualCoder's App. Creating a project replaces it, so it is never kept."""
+
+        return self.window.app
+
+    def _follow_app(self) -> None:
+        """Make this object known to the current App and listen to its changes."""
+
+        self.app.relation_views = self
+        events = self.app.project_events
+        if events is not self._connected:
+            events.project_data_changed.connect(self._project_data_changed)
+            self._connected = events
 
     # ---- what the views need -----------------------------------------------------------------
 
@@ -257,6 +273,7 @@ class RelationViews(QtCore.QObject):
     # ---- project -----------------------------------------------------------------------------
 
     def project_opened(self) -> None:
+        self._follow_app()
         if not schema.tables_exist(self.app.conn):
             return
         self.is_open = True

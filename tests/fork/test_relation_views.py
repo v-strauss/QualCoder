@@ -657,6 +657,22 @@ def test_closing_the_project(opened, monkeypatch):
     assert not rel_views.docks['profile'].isHidden()  # the arrangement is remembered
 
 
+def test_new_project(headless_main_window, tmp_path, monkeypatch, qtbot):
+    """QualCoder makes a new App for a new project; the views have to go with it."""
+
+    window = headless_main_window
+    monkeypatch.setattr(ui_common.Question, 'exec', lambda dialog: 0)
+    monkeypatch.setattr(QtWidgets.QFileDialog, 'getSaveFileName', lambda *a, **k: (str(tmp_path / "fresh"), ""))
+    assert window.new_project()
+    rel_views = window.relation_views
+    assert rel_views.is_open and window.app.relation_views is rel_views
+    rel_views.tree.add_starter_set()
+    assert rel_views.model.find_type("causes")
+    window.app.conn.execute("insert into code_name (name, color, owner, date) values ('New', '#ffffff', '', '')")
+    window.app.project_events.emit_table_changes(['code_name'])
+    qtbot.waitUntil(rel_views._refresh_timer.isActive)
+
+
 def test_font_size_and_refresh(opened, qtbot):
     window, rel_views, ids = opened
     relid = make_relation(rel_views, ids)
