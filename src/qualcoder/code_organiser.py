@@ -1538,6 +1538,7 @@ class CodeOrganiser(QDialog):
             return
         if not self.confirm_changes_dialog(changes):
             return
+        if not relations_hooks.confirm_organiser_delete(self.app, model): return  # FORK-HOOK(KON-02)
         code_merges_present = any(
             item['cid'] is not None and item['name'] == "" for item in model)
         # code deletions also change the coding tables (code_text/av/image)

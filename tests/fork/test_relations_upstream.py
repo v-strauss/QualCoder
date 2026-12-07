@@ -140,9 +140,32 @@ def test_json_round_trip_is_lossless(model, rel_project, tmp_path, empty_project
         report = exchange.import_json(conn2, first, 'other')
         assert (report.relations_created, report.missing) == (2, [])
         assert exchange.export_json(conn2) == first
-        again = exchange.import_json(conn2, first)  # second import: only relations with an origin are skipped
-        assert again.relations_skipped == 1
+        again = exchange.import_json(conn2, first)  # the same file a second time adds nothing
+        assert (again.relations_created, again.relations_skipped) == (0, 2)
+        assert exchange.export_json(conn2) == first
     assert '"format": "qualcoder-fork-relations"' in first
+
+
+def test_import_keeps_real_duplicates_and_links_new_meta_relations(model, rel_project):
+    """RFI-06: duplicates inside a file stay, and a new meta-relation finds a relation that was skipped."""
+    _, conn, _ = rel_project
+    rtid = model.create_type("verursacht", roles=["Ursache"])
+    roleid = model.roles(rtid)[0].roleid
+    first, _twin = (model.create_relation(rtid, title="gleich") for _ in range(2))
+    conn.execute("UPDATE relation SET date = '2026-12-06 10:00:00'")
+    conn.commit()
+    data = exchange.export_data(conn)
+    assert exchange.import_data(conn, data).relations_created == 0
+    model.delete_relation(_twin)
+    assert exchange.import_data(conn, data).relations_created == 1  # only the missing one of the two
+
+    model.create_relation(rtid, title="meta", members=[(roleid, 'relation', first)])
+    data = exchange.export_data(conn)
+    meta = next(r.relid for r in model.list_relations() if r.title == "meta")
+    model.delete_relation(meta)
+    report = exchange.import_data(conn, data)
+    assert (report.relations_created, report.relations_skipped, report.missing) == (1, 2, [])
+    assert exchange.import_data(conn, data).relations_created == 0
 
 
 def test_import_reports_what_is_missing(model, rel_project, tmp_path, empty_project_copier):
@@ -155,6 +178,8 @@ def test_import_reports_what_is_missing(model, rel_project, tmp_path, empty_proj
         report = exchange.import_data(conn2, data)
         assert report.relations_created == 2 and len(report.missing) >= 6
         assert "Not found" in exchange.report_text(report)
+        again = exchange.import_data(conn2, data)  # also without duplicates when members are missing
+        assert (again.relations_created, again.relations_skipped) == (0, 2)
         for bad in ('{"format": "x", "version": 1}', '{"format": "qualcoder-fork-relations", "version": 99}', "{"):
             try:
                 exchange.import_json(conn2, bad)

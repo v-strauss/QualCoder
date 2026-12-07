@@ -164,6 +164,29 @@ class ItemRelation:
     via_id: int
 
 
+@dataclass(frozen=True)
+class ItemInfo:
+    """What the views show of an item: name, colour of the code, where it belongs."""
+    item_type: str
+    item_id: int
+    name: str
+    color: str | None = None
+    place: str = ""
+
+
+@dataclass(frozen=True)
+class EvidenceMark:
+    """Evidence in a source, as drawn in the coding views (UI-03)."""
+    psid: int
+    pos0: int
+    pos1: int
+    reid: int
+    relid: int
+    rtid: int
+    type_name: str
+    color: str | None
+
+
 _PASSAGE_COLS = "psid, fid, kind, pos0, pos1, x1, y1, width, height, pdf_page, seltext, needs_review, owner, date"
 
 
@@ -204,6 +227,7 @@ class RelationsModel:
                 raise
             cur.execute("RELEASE fork_relations")
             return
+        cur.execute("BEGIN")  # now, so that changes made by nested calls are part of it
         try:
             yield cur
         except BaseException:
@@ -462,19 +486,84 @@ class RelationsModel:
         with self.write() as cur:
             cur.execute(f"UPDATE relation SET {sets} WHERE relid = ?", [*fields.values(), relid])
 
-    def delete_relation(self, relid: int) -> None:
-        """Delete a relation; triggers remove its members, its evidence and its meta-memberships."""
+    def save_relation(self, relid: int | None, rtid: int, members: list, evidence: list, **fields) -> int:
+        """Store a relation as edited in the relation card, in one step (UI-02).
+        Args:
+            relid: None creates the relation
+            rtid: a different type than before is allowed; members then name roles of the new type
+            members: all members as (roleid, item_type, item_id)
+            evidence: all evidence as (psid, comment)
+            fields: title, memo, status, weight
+        Returns:
+            relid
+        """
 
         with self.write() as cur:
+            if relid is None:
+                relid = self.create_relation(rtid, **fields)
+            else:
+                self.update_relation(relid, **fields)
+                if self.get_type(rtid) is None:
+                    raise RelationsError(tr("Relation type not found."))
+                cur.execute("UPDATE relation SET rtid = ? WHERE relid = ?", [rtid, relid])
+            wanted, dropped = set(members), []
+            for member in self.members(relid):
+                if (member.roleid, member.item_type, member.item_id) not in wanted:
+                    self.remove_member(member.rmid)
+                    if member.item_type == 'passage':
+                        dropped.append(member.item_id)
+            for member in members:
+                self.add_member(relid, *member)
+            comments = dict(evidence)
+            for old in self.evidence(relid):
+                if old.psid not in comments:
+                    self.remove_evidence(old.reid)
+                    dropped.append(old.psid)
+                elif (old.comment or "") != (comments[old.psid] or ""):
+                    self.set_evidence_comment(old.reid, comments[old.psid])
+            for psid, comment in evidence:
+                self.add_evidence(relid, psid, comment)
+            for psid in dropped:
+                self.discard_passage(psid)
+            # The type may have changed without any change of members, so the triggers are not enough.
+            cur.execute(f"UPDATE relation SET incomplete = {schema._INCOMPLETE} WHERE relid = ?", [relid])
+        return relid
+
+    def relation_label(self, relid: int) -> str:
+        """Title of a relation, or its members when it has none: A, B → C."""
+
+        row = self._one("SELECT r.title, t.name FROM relation r JOIN rel_type t ON t.rtid = r.rtid "
+                        "WHERE r.relid = ?", [relid])
+        if row is None:
+            return f"relation {relid}"
+        if (row[0] or "").strip():
+            return row[0].strip()
+        roles: dict[int, list[str]] = {}
+        for member in self.members(relid):
+            roles.setdefault(member.roleid, []).append(
+                self.item_label(member.item_type, member.item_id) if member.item_type != 'relation' else row[1])
+        return " → ".join(", ".join(names) for names in roles.values()) or tr("Without title")
+
+    def delete_relation(self, relid: int) -> None:
+        """Delete a relation; triggers remove its members, its evidence and its meta-memberships.
+        Passages that nothing else uses go with it."""
+
+        with self.write() as cur:
+            passages = [e.psid for e in self.evidence(relid)]
+            passages += [m.item_id for m in self.members(relid) if m.item_type == 'passage']
             cur.execute("DELETE FROM relation WHERE relid = ?", [relid])
+            for psid in passages:
+                self.discard_passage(psid)
 
     def list_relations(self, rtid: int | None = None, status: str | None = None,
                        item: tuple[str, int] | None = None, fid: int | None = None,
-                       incomplete: bool | None = None) -> list[RelationSummary]:
+                       incomplete: bool | None = None,
+                       evidence_fid: int | None = None) -> list[RelationSummary]:
         """Relations with member, evidence and source counts, filtered (REL-11, REL-20).
         Args:
             item: (item_type, item_id) that must be a member
             fid: source that must hold evidence or a member coding or passage
+            evidence_fid: source that must hold evidence
         """
 
         where, params = [], []
@@ -491,6 +580,10 @@ class RelationsModel:
             where.append("EXISTS (SELECT 1 FROM relation_member m WHERE m.relid = r.relid "
                          "AND m.item_type = ? AND m.item_id = ?)")
             params += list(item)
+        if evidence_fid is not None:
+            where.append("EXISTS (SELECT 1 FROM relation_evidence e JOIN rel_passage p ON p.psid = e.psid "
+                         "WHERE e.relid = r.relid AND p.fid = ?)")
+            params.append(evidence_fid)
         if fid is not None:
             where.append("""(EXISTS (SELECT 1 FROM relation_evidence e JOIN rel_passage p ON p.psid = e.psid
                     WHERE e.relid = r.relid AND p.fid = ?)
@@ -652,6 +745,13 @@ class RelationsModel:
             cur.execute("UPDATE rel_passage SET pos0 = ?, pos1 = ?, seltext = ?, needs_review = 0 WHERE psid = ?",
                         [pos0, pos1, text[pos0:pos1], psid])
 
+    def discard_passage(self, psid: int) -> None:
+        """Delete a passage that is neither evidence nor a member, e.g. after a cancelled dialog."""
+
+        if self._one("SELECT 1 FROM relation_evidence WHERE psid = ? UNION ALL SELECT 1 FROM relation_member "
+                     "WHERE item_type = 'passage' AND item_id = ?", [psid, psid]) is None:
+            self.delete_passage(psid)
+
     def delete_passage(self, psid: int) -> None:
         with self.write() as cur:
             cur.execute("DELETE FROM rel_passage WHERE psid = ?", [psid])
@@ -734,6 +834,143 @@ class RelationsModel:
         else:
             row = None
         return row[0] if row and row[0] is not None else f"{item_type} {item_id}"
+
+    # ---- for the views (UI-01 to UI-05, KON-02) ------------------------------------------
+
+    def item_info(self, item_type: str, item_id: int) -> ItemInfo | None:
+        """Name, colour and place of an item, None when it does not exist."""
+
+        if not self.item_exists(item_type, item_id):
+            return None
+        name, color, place = self.item_label(item_type, item_id), None, ""
+        if item_type == 'relation':
+            name = self.relation_label(item_id)
+            color = self._one("SELECT t.color FROM relation r JOIN rel_type t ON t.rtid = r.rtid WHERE r.relid = ?",
+                              [item_id])[0]
+        elif item_type == 'code':
+            color, place = self._one("SELECT n.color, ifnull(c.name, '') FROM code_name n "
+                                     "LEFT JOIN code_cat c ON c.catid = n.catid WHERE n.cid = ?", [item_id])
+        elif item_type == 'category':
+            place = self._one("SELECT ifnull(s.name, '') FROM code_cat c LEFT JOIN code_cat s "
+                              "ON s.catid = c.supercatid WHERE c.catid = ?", [item_id])[0]
+        elif item_type == 'passage':
+            seltext, place = self._one("SELECT p.seltext, s.name FROM rel_passage p JOIN source s ON s.id = p.fid "
+                                       "WHERE p.psid = ?", [item_id])
+            name = tr("“%s”") % seltext.strip() if seltext else place
+        else:
+            table, col = schema.ITEM_TABLES[item_type]
+            fid = 'fid' if item_type == 'ctid' else 'id'
+            color, place = self._one(f"SELECT n.color, s.name FROM {table} t JOIN code_name n ON n.cid = t.cid "
+                                     f"JOIN source s ON s.id = t.{fid} WHERE t.{col} = ?", [item_id])
+        return ItemInfo(item_type, item_id, " ".join(name.split()), color, place)
+
+    def search_items(self, text: str, limit: int = 60) -> list[ItemInfo]:
+        """Categories and codes whose name holds the text, from three characters on also coded
+        segments; at most limit of each. SQLite's LIKE does not know Ä and ä, so Python compares."""
+
+        wanted = text.strip().casefold()
+        kinds = [('category', "SELECT catid, name FROM code_cat"), ('code', "SELECT cid, name FROM code_name")]
+        if len(wanted) >= 3:
+            kinds.append(('ctid', "SELECT ctid, ifnull(seltext, '') FROM code_text"))
+        result = []
+        for item_type, sql in kinds:
+            rows = [(name.casefold(), id_) for id_, name in self.conn.execute(sql) if wanted in name.casefold()]
+            result += [self.item_info(item_type, id_) for _, id_ in sorted(rows)[:limit]]
+        return result
+
+    def coding_codes(self, fid: int, pos0: int, pos1: int) -> list[int]:
+        """Codes that a text passage already carries; suggested as members (REL-09)."""
+
+        return [r[0] for r in self.conn.execute(
+            "SELECT cid FROM code_text WHERE fid = ? AND pos0 < ? AND pos1 > ? GROUP BY cid ORDER BY min(pos0)",
+            [fid, pos1, pos0])]
+
+    def evidence_marks(self, fid: int) -> list[EvidenceMark]:
+        """Text evidence of a source. Passages that need review have no reliable position."""
+
+        self.sync_text()
+        return [EvidenceMark(*r) for r in self.conn.execute("""SELECT p.psid, p.pos0, p.pos1, e.reid, r.relid, t.rtid,
+            t.name, t.color FROM relation_evidence e JOIN rel_passage p ON p.psid = e.psid
+            JOIN relation r ON r.relid = e.relid JOIN rel_type t ON t.rtid = r.rtid
+            WHERE p.fid = ? AND p.kind = 'text' AND p.needs_review = 0 ORDER BY p.pos0, e.reid""", [fid])]
+
+    def source_info(self, fid: int) -> tuple[str, str]:
+        """Name and kind (text, pdf, image, audio, video) of a source."""
+
+        row = self._one("SELECT name, ifnull(mediapath, '') FROM source WHERE id = ?", [fid])
+        if row is None:
+            return "", 'text'
+        path = row[1].split(":", 1)[-1].lower()  # linked files: "images:/Users/…"
+        if path.endswith(".pdf"):
+            return row[0], 'pdf'
+        for prefix in ('images', 'audio', 'video'):
+            if row[1].startswith((f"/{prefix}/", f"{prefix}:")):
+                return row[0], prefix.rstrip('s')
+        return row[0], 'text'
+
+    def evidence_sources(self) -> list[tuple[int, str]]:
+        """Sources that hold evidence, for the filter of the overview (REL-20)."""
+
+        return self.conn.execute("SELECT id, name FROM source WHERE id IN (SELECT p.fid FROM relation_evidence e "
+                                 "JOIN rel_passage p ON p.psid = e.psid) ORDER BY name COLLATE NOCASE").fetchall()
+
+    def coding_counts(self, item_type: str, item_id: int) -> tuple[int, int]:
+        """Number of coded segments and of their sources, for a code or a category with all below it."""
+
+        cids = [item_id]
+        if item_type == 'category':
+            cids = [r[0] for r in self.conn.execute("""WITH RECURSIVE cats(id) AS (SELECT ?
+                UNION SELECT catid FROM code_cat JOIN cats ON supercatid = id),
+                codes(id) AS (SELECT cid FROM code_name WHERE catid IN (SELECT id FROM cats)
+                UNION SELECT cid FROM code_name JOIN codes ON supercid = id) SELECT id FROM codes""", [item_id])]
+        rows = []
+        for table, col in (('code_text', 'fid'), ('code_image', 'id'), ('code_av', 'id')):
+            for start in range(0, len(cids), 500):
+                part = cids[start:start + 500]
+                rows += self.conn.execute(f"SELECT {col} FROM {table} WHERE cid IN ({','.join('?' * len(part))})",
+                                          part).fetchall()
+        return len(rows), len({r[0] for r in rows})
+
+    def relations_of_items(self, cids=(), catids=()) -> list[int]:
+        """Relations that lose a member when these codes, with their codings, and categories go (KON-02)."""
+
+        relids: dict[int, None] = {}
+        for cid in cids:
+            relids.update(dict.fromkeys(r.relid for r in self.relations_for_item('code', cid)))
+        for catid in catids:
+            relids.update(dict.fromkeys(r.relid for r in self.relations_for_item('category', catid)))
+        return list(relids)
+
+    def move_to_group(self, rtids: list[int], groupname: str | None) -> None:
+        """Put types into a group; no name means no group (UI-01)."""
+
+        with self.write():
+            for rtid in rtids:
+                self.update_type(rtid, groupname=(groupname or "").strip() or None)
+
+    def update_roles(self, rtid: int, roles: list[dict]) -> None:
+        """Set all roles of a type, as edited in the type dialog (REL-03).
+        Args:
+            roles: dicts with roleid (None for new ones), name, min_count, max_count, in order
+        """
+
+        with self.write():
+            keep = {r['roleid'] for r in roles if r['roleid']}
+            old = self.roles(rtid)
+            for role in old:
+                if role.roleid not in keep:
+                    self.delete_role(role.roleid)
+            for role in old:  # free the names first, so that two roles can swap theirs
+                if role.roleid in keep:
+                    self.update_role(role.roleid, name=f"\x00{role.roleid}")
+            for i, role in enumerate(roles):
+                name = role['name'].strip()
+                if not name:
+                    raise RelationsError(tr("A role needs a name."))
+                values = {'name': name, 'min_count': role['min_count'], 'max_count': role['max_count'],
+                          'sortorder': i}
+                roleid = role['roleid'] or self.add_role(rtid, name, role['min_count'], role['max_count'])
+                self.update_role(roleid, **values)
 
     # ---- maintenance (DAT-03, REL-13) ---------------------------------------------------
 

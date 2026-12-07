@@ -8,7 +8,7 @@ Stand: 6.12.2026, geprüft gegen QualCoder `8570cbe` (upstream `master`, 4.1 in 
   - `relations/` – Ebene 2: `schema.py` (DDL, Trigger), `model.py` (Datenschicht, `DAT-07`), `hooks.py` (Einstiegspunkte für QualCoder-Code), `exchange.py` (JSON, `RFI-06`), später Oberflächen.
   - `fork_migrations.py` – Migrationen des Forks (`DAT-05`, `DAT-06`).
   - `importers/` – Importer-Schnittstelle und neue Quellarten (ab M4).
-  - `design/` – Tokens, Palette, QSS (ab M2).
+  - `design/` – Design-System: `tokens.py` (alle festen Farben, Größen, Abstände), `style.py` (QSS und Palette), `colors.py` (Kontrast), `icons.py`, `widgets.py` (Bausteine; alles liegt in einer `Pane`), `marks.py` (gestrichelte Beleg-Markierung über dem Text).
   - `fork_i18n.py` – eigene gettext-Domäne `qualcoder_fork` (ab M2), damit `qualcoder.pot` von Upstream nie kollidiert.
 - **Upstream-Dateien nur über einzeilige Haken** der Form
 
@@ -56,15 +56,17 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 
 | ID | QualCoder-Code | Fork | Art |
 | --- | --- | --- | --- |
-| `REL-04` | Vorlagen in `view_graph_relations.py:43-242` (u. a. Strauss und Corbin) | Vorlagen daraus übernehmen | neu |
-| `UI-01`, `UI-04`, `DES-05` | `MainWindow.init_ui` 898-1033; es gibt bisher **keine** `QDockWidget` | Docks am Ende von `init_ui` anlegen | Haken |
-| `UI-03` (Text) | `code_text.text_edit_menu` 2234, enthält schon „Start link / End link“ (`link_coded_segment` 2465); Tasten in `keyPressEvent` 3142 | Menüeintrag „Relation codieren …“, Strg+Umschalt+R | Haken |
-| `UI-03` (PDF) | `code_pdf.view_menu` 4426, Tasten `handle_key` 4265 | wie Text | Haken |
+| `REL-01`–`REL-05` | Relationsnamen nach Strauss und Corbin stehen auch in `view_graph_relations.py:43-242` (nur für Graphen) | `relations/ui_type.py` (Typ bearbeiten, Vorlagen), `relations/templates.py` (Startset mit 8 Typen; Paradigma-Modell als **ein** Typ mit sechs Rollen) | neu |
+| `UI-01`, `UI-04`, `DES-05` | `MainWindow.init_ui`; QualCoder selbst hat keine `QDockWidget` | `relations/views.py` (`RelationViews`, erreichbar als `app.relation_views`): drei Docks (Relationen links; Code-Steckbrief und „Relation in Arbeit“ rechts), Menü „Relationen“, Tasten; `ui_tree.py`, `ui_tray.py`. Anordnung in `~/.qualcoder/fork_layout.ini` | Haken |
+| `UI-02`, `REL-06`–`REL-11` | – | `relations/ui_card.py`: Karte einer Relation, nicht modal, mehrere gleichzeitig; gespeichert wird alles auf einmal mit `RelationsModel.save_relation()` | neu |
+| `UI-03` (Text) | `code_text.text_edit_menu`; Markierungen zeichnet eine durchsichtige Ebene über dem Textfeld (`design/marks.EvidenceLayer`), die Formatierung von QualCoder bleibt unberührt | `relations/ui_evidence.py` (`TextEvidence`) | Haken |
+| `UI-03` (PDF) | `code_pdf.view_menu`, `rebuild_marks`, `maybe_tooltip` | `relations/ui_evidence.py` (`PdfEvidence`, eigene `QGraphicsItem` je Seite) | Haken |
 | `UI-03` (Bild) | `view_image.scene_context_menu` 1990 → `_coded_areas_menu` 2042; neue Flächen werden sofort codiert (`create_code_area` 2452) | Menüeintrag | Haken (M5) |
 | `UI-03` (A/V) | `code_av.textedit_menu` 3965, `seekbar_context_menu` 2388 | Menüeintrag | Haken (M5) |
-| `UI-05`, `REL-21` | `code_tree.CodeTreeController.tree_menu` 316 sendet `menu_requested(menu, selected)` (396) vor dem Anzeigen | Steckbrief-Eintrag über das Signal | Signal |
-| `KON-02`, `REL-13` | `code_tree.delete_code` 876 (löscht ganzen Untercode-Zweig), `delete_category_branch` 978 | Dialog „betroffene Relationen“ vor dem Löschen | Haken |
-| `UI-07`, offene Frage 5 | Menüaktion für Segment-Links (`__main__.py`, Fenster ab 2303), `manage_segment_links.py` | Aktion ausblenden | Haken |
+| `UI-05`, `REL-21` | `code_tree.CodeTreeController.tree_menu` sendet `menu_requested(menu, selected)` vor dem Anzeigen | `relations/ui_profile.py`; Menüeinträge über das Signal | Signal |
+| `REL-20` | `openpyxl` vorhanden | `relations/ui_overview.py`: Tabelle im Reiter „Reports“, Export mit den Blättern Relationen, Beteiligte, Belege | neu |
+| `KON-02`, `REL-13` | `code_tree.delete_code` (löscht ganzen Untercode-Zweig), `delete_category_branch`, `merge_category` (ohne Ziel = löschen), `code_organiser.apply_model_changes`. KI und MCP löschen ohne Rückfrage, dort greifen nur die Trigger | `relations/hooks.confirm_delete()`, `confirm_organiser_delete()`: behalten, mit löschen oder abbrechen | Haken |
+| `UI-07`, offene Frage 5 | Menüaktion für Segment-Links (`__main__.py`), `manage_segment_links.py` | In Text und PDF blendet `ui_evidence.hide_old_links()` die Einträge „Start link / End link“ aus; das Link-Fenster und die Einträge in Bild und Audio/Video bleiben bis M5 | neu, Rest in M5 |
 | `UI-06`, `REL-22` | `view_graph.py` (Szenen-Bausteine), `networkx` vorhanden | neue Ansicht | neu |
 | `DES-08` | Strg+K ist nirgends belegt | Befehlspalette | neu + Haken |
 
@@ -100,13 +102,13 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 | `APP-03`, `NFR-02` | `external_mcp.py` (uvicorn, `127.0.0.1:47363`) nur bei `mcp_external_enabled`; `ai_enable` standardmäßig aus; Abfrage beim ersten Start (`ai_first_startup`) | Regressionstest; Abfrage in M5 abschalten | neu |
 | `APP-05` | `~/.qualcoder` fest eingetragen: `__main__.py:130`, `app.py:58`, `ai_help_index.py:69`, `refi.py:2117`, `report_code_summary.py:508`, `report_file_summary.py:610`, `simple_wordcloud.py:110/113/193`, `view_graph_relations.py:525`; macOS-Bundle-ID `org.ccbogel.qualcoder`; MCP-Port 47363 | ein zentraler Ordnername | Änderung (M5) |
 | `APP-06`, `NFR-06` | torch, transformers, langchain sind feste Abhängigkeiten; KI wird erst bei Bedarf geladen (`ai_runtime.py:28-35`) | Entscheidung in M5 (offene Frage 15) | – |
-| `DES-01`, `DES-02`, `DES-09` | Fusion in `__main__.gui()` 4365ff., Paletten in `themes.py`, `tests/test_themes.py` (drei Namen, Akzent `#f89407`, kein QSS auf Standard-Bedienelementen) | `design/`; QSS nur für Fork-Bausteine | neu |
-| `DES-03` | Noto Sans eingebettet (`GUI/base64_notosans_helper.py`), Einstellungen `font`, `fontsize` (`app.py:1174-1177`) | Inter zusätzlich | neu |
+| `DES-01`, `DES-02`, `DES-09` | Fusion in `__main__.gui()` 4365ff., Paletten in `themes.py`, `tests/test_themes.py` (drei Namen, Akzent `#f89407`, kein QSS auf Standard-Bedienelementen) | `design/`; das QSS sitzt auf der `Pane`, nie auf der Anwendung; eine `Pane` folgt der Palette des Programms (`native` folgt dem System) | neu |
+| `DES-03` | Noto Sans eingebettet (`GUI/base64_notosans_helper.py`), Einstellungen `font`, `fontsize` (`app.py:1174-1177`) | `design/style.font_family()`: Inter, falls in `design/fonts/` vorhanden, sonst Systemschrift (offene Frage 22) | neu |
 | `DES-04` | `qtawesome` mit `mdi6` (rund 510 Aufrufe) | gleiche Icons | – |
 | i18n (Arbeitsanweisung 7) | gettext `_()` mit `qualcoder.pot`, Qt `.ts` für .ui-Dateien, `rebuild_lang.py` | eigene Domäne `qualcoder_fork` | neu |
 | `NFR-09` | Logging nach `~/.qualcoder/QualCoder.log` (`__main__.py:130-157`), Modul-Logger `getLogger(__name__)` | gleiche Logger | – |
 
-## 4. Geplante FORK-HOOKs
+## 4. FORK-HOOKs
 
 | Meilenstein | Datei | Stelle | Aufruf |
 | --- | --- | --- | --- |
@@ -116,9 +118,20 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 | M1 | `code_tree.py` | Import (Z. 41); `merge_category` vor `delete from code_cat` (Z. 1480); `merge_codes` vor dem Umhängen der Codierungen (Z. 1598) | `relations.hooks.before_category_merge`, `before_code_merge` |
 | M1 | `code_organiser.py` | Import (Z. 44); `apply_model_changes` vor `delete from code_cat` (Z. 1592); `update_merged_coded_segments` (Z. 1734) | `relations.hooks.before_category_merge`, `before_code_merge` |
 | M1 | `merge_projects.py` | Import (Z. 34); nach `insert_attributes()` (Z. 271) | `relations.hooks.merge_projects` |
-| M2 | `__main__.py` | Ende von `init_ui` | Docks des Forks |
-| M2 | `code_text.py`, `code_pdf.py` | Kontextmenü, Tasten | „Relation codieren …“ |
-| M2 | `code_tree.py` | `delete_code`, `delete_category_branch` | Dialog betroffene Relationen |
+| M2 | `__main__.py` | Import (Z. 115); Ende von `init_ui` (Z. 1037) | `relations.views.install` |
+| M2 | `__main__.py` | `tab_layout_helper` (Z. 2923) | `relations.views.dialog_opened` |
+| M2 | `__main__.py` | `_open_project_steps` nach `show_menu_options()` (Z. 4044); Anfang von `close_project` (Z. 4127) | `relations.views.project_opened`, `project_closed` |
+| M2 | `code_text.py` | Import (Z. 63); `text_edit_menu` vor `menu.exec` (Z. 2330) | `relations.hooks.text_menu` |
+| M2 | `code_pdf.py` | Import (Z. 55); Ende von `rebuild_marks` (Z. 2659); `maybe_tooltip` (Z. 2885); `view_menu` vor `menu.exec` (Z. 4545) | `relations.hooks.pdf_marks`, `pdf_tooltip`, `pdf_menu` |
+| M2 | `code_tree.py` | `delete_code` (Z. 905), `delete_category_branch` (Z. 1032), `merge_category` (Z. 1455), jeweils nach der Rückfrage von QualCoder | `relations.hooks.confirm_delete` |
+| M2 | `code_organiser.py` | `apply_model_changes` (Z. 1541) | `relations.hooks.confirm_organiser_delete` |
+
+### Tastenkürzel des Forks
+
+| Taste (Mac: Cmd statt Strg) | Wirkung |
+| --- | --- |
+| Strg+Umschalt+R | Relation codieren (markierte Stelle in Text oder PDF) |
+| Strg+Umschalt+A | Markierte Stelle zu „Relation in Arbeit“ |
 
 ## 5. Upstream-Merge
 
@@ -140,5 +153,8 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 - **Kein Intel-macOS-Build:** PyTorch hat ab 2.3 keine Pakete für Intel-Macs mehr, und torch ist bei QualCoder eine feste Abhängigkeit (offene Frage 19).
 - **Trigger liegen in der Datenbank:** Sie wirken auch im normalen QualCoder und in SQL-Werkzeugen. Deshalb dürfen sie nie mit Fehler abbrechen, außer beim Löschen eines Relationstyps oder einer Rolle, die noch verwendet werden. `fork_migrations.maintain()` legt fehlende Trigger bei jedem Öffnen neu an; ändert sich ein Trigger, `TRIGGER_VERSION` in `relations/schema.py` erhöhen.
 - **Hooks committen nie:** Funktionen in `relations/hooks.py` laufen in der Transaktion der aufrufenden QualCoder-Funktion (`RelationsModel(autocommit=False)`); rollt QualCoder zurück, rollt auch der Fork zurück.
-- **Fork-Texte** stehen in einem eigenen gettext-Katalog (`src/qualcoder/i18n/fork/de.po`, Domäne `qualcoder_fork`), werden mit `tr()` aus `fork_i18n.py` übersetzt und mit `tools/build_fork_i18n.py` erzeugt. Die Sprache ist modulweiter Zustand und wird beim Öffnen eines Projekts aus den Einstellungen gesetzt.
+- **Fork-Texte** stehen in einem eigenen gettext-Katalog (`src/qualcoder/i18n/fork/de.po`, Domäne `qualcoder_fork`), werden mit `tr()` aus `fork_i18n.py` übersetzt und mit `tools/build_fork_i18n.py` erzeugt. Die Sprache ist modulweiter Zustand und wird beim Aufbau des Hauptfensters (`views.install`) und beim Öffnen eines Projekts aus den Einstellungen gesetzt.
 - **Vanilla-Prüfung:** `tools/check_vanilla_compat.py` öffnet ein Fork-Projekt mit dem unveränderten Upstream-Stand (git worktree, Standard `8570cbe`) und prüft danach im Fork die Ebene 2. Nach jedem Upstream-Merge mit `--base <neuer Stand>` laufen lassen; in CI läuft sie mit.
+- **Ansichten der Ebene 2 aktualisieren:** Nach jeder Änderung ruft eine Ansicht `RelationViews.changed()`; das lädt Baum, Steckbrief, Übersicht, offene Karten und Markierungen neu. Änderungen aus QualCoder kommen über `app.project_events`. Ohne Hauptfenster (Tests von QualCoder) tun alle Haken nichts.
+- **Tabellen mit vielen Zeilen:** Nie `ResizeToContents` als Modus einer Spalte setzen. Qt misst dann bei jeder gesetzten Zelle alle Zeilen (2.000 Relationen: 173 Sekunden). Stattdessen nach dem Füllen einmal `resizeColumnToContents`.
+- **Zeiten mit 200 Quellen, 20.000 Segmenten, 2.000 Relationen** (`NFR-03`, Apple Silicon, 7.12.2026): Übersicht öffnen 0,4 s, Steckbrief eines Codes 0,1 s, einer großen Kategorie 0,5 s, alles neu laden 0,9 s.

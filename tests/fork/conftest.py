@@ -56,7 +56,9 @@ def headless_main_window(qtbot, test_home):
     sys.excepthook = lambda typ, val, tb: (traceback.print_exception(typ, val, tb), os._exit(3))
     with patch.object(qc_main.Message, "exec", return_value=0), \
             patch.object(qc_main.MainWindow, "_offer_first_ai_setup") as first_ai_offer:
-        window = qc_main.MainWindow(qc_main.App())
+        app = qc_main.App()
+        app.settings['language'] = 'en'  # not the language of this computer
+        window = qc_main.MainWindow(app)
         window.force_quit = True  # no "Are you sure you want to quit?" box on close
         window.first_ai_offer = first_ai_offer
         qtbot.addWidget(window)

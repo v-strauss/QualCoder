@@ -60,6 +60,7 @@ from .helpers import Message, DialogGetStartAndEndMarks, ExportDirectoryPathDial
 from .GUI.ui_dialog_code_text import Ui_Dialog_code_text
 from .GUI.ui_link_coded import Ui_Dialog_link_coded
 from .memo import DialogMemo
+from .relations import hooks as relations_hooks  # FORK-HOOK(UI-03)
 from .report_attributes import DialogSelectAttributeParameters
 from .ris import Ris
 from .select_items import DialogSelectItems  
@@ -2326,6 +2327,7 @@ class DialogCodeText(QtWidgets.QWidget):
         if action_link_coded:
             menu.addAction(action_link_coded)
 
+        relations_hooks.text_menu(self, menu, position)  # FORK-HOOK(UI-03)
         action = menu.exec(self.ui.plainTextEdit.mapToGlobal(position))
         if action is None:
             return

@@ -28,6 +28,7 @@ uv run pytest tests                             # all tests, including upstream'
 uv run python tools/run_upstream_tests.py       # upstream tests against tests/upstream_known_failures.txt
 uv run python tools/check_vanilla_compat.py     # vanilla QualCoder (upstream base commit) opens a fork project
 uv run python tools/build_fork_i18n.py          # extract fork strings, update i18n/fork/de.po, compile .mo
+uv run python tools/design_preview.py            # design system preview (DES-06); --screenshots <folder> saves PNGs
 uv run python tools/make_perf_project.py        # NFR-03 timings with 200 sources, 20,000 segments, 2,000 relations
 ```
 `tests/conftest.py` sets `QT_QPA_PLATFORM=offscreen` and points `HOME` at a temporary folder, so tests never touch `~/.qualcoder`.
@@ -40,7 +41,12 @@ uv run python tools/make_perf_project.py        # NFR-03 timings with 200 source
 
 ## Level 2 in code
 - Read and write relation tables only through `relations/model.py` (`RelationsModel`), never with SQL in dialogs.
+- The views are `relations/ui_*.py`; `relations/views.py` (`RelationViews`, `app.relation_views`) owns docks, menu and shortcuts. Call `views.changed()` after every write.
 - Fork strings use `tr()` from `fork_i18n.py`; run `tools/build_fork_i18n.py` and add the German text to `i18n/fork/de.po` (a test fails on untranslated strings).
+
+## Design
+- The model is Things 3 for Mac: simple, white canvas, light grey sidebar, large titles, space instead of frames, one blue accent.
+- Build views from `design/widgets.py` inside a `Pane` or `PaneDialog`. Colours and sizes come from `design/tokens.py` only (a test fails on colour literals in `design/` and `relations/`).
 
 ## Remotes
 - `origin` = github.com/v-strauss/QualCoder (the fork), `upstream` = github.com/ccbogel/QualCoder.
