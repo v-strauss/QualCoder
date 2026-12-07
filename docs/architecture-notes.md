@@ -91,7 +91,7 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 | --- | --- | --- | --- |
 | `RFI-01` | `refi.import_project` 269, MAXQDA-Sonderfälle (z. B. Zeilen 83, 508, 779, 1588) | Fixtures und `docs/refi-maxqda.md` | Prüfung |
 | `RFI-02` | `refi.parse_links` 454 (nur NVivo-Notizen) | GUID-Zuordnung nach dem Import auslesen, Links → Relationen | Haken |
-| `RFI-03` | `diff-match-patch` vorhanden (`code_text.py`, `edit_textfile.py`, `view_av.py`) | Excel-Nachimport mit Prüfliste | neu |
+| `RFI-01`, `RFI-03` (reduziert, M3) | `refi.load_codings_for_pdf_areas` zählt von oben, MAXQDA von unten | `tools/import_maxqda_pdf.py`, einmalig, nur PDFs; siehe `docs/refi-maxqda.md`. Excel-Nachimport zurückgestellt | neu |
 | `RFI-05` | `refi.project_xml` 2266 schreibt keine Links | exportierte .qdpx nachbearbeiten | neu |
 
 ### Programm, Design, Betrieb

@@ -355,7 +355,7 @@ Zuerst kommt das Datenmodell für Ebene 2, dann die Kernoberfläche, danach die 
 4. **M3 MAXQDA-Übernahme**
    - Reduziert (Entscheidung Volker, 7.12.2026): Die Übernahme wird einmal gebraucht, für ein bestimmtes MAXQDA-Projekt, das nur PDFs enthält.
    - Inhalt: `RFI-01` nur für PDFs, `RFI-03`; `RFI-02` nur, falls das Projekt interne Links enthält. Zurückgestellt, vielleicht später: `RFI-01` für Text, Bild, Audio und Video sowie `RFI-04`.
-   - Fertig, wenn: das Projekt mit PDFs, Codesystem, Memos und Flächen importiert ist, die Text-Codierungen aus der Excel-Liste an der richtigen Stelle im PDF markiert sind, die Zahl der Codierungen mit MAXQDA verglichen ist und eine Prüfliste die nicht eindeutig gefundenen Stellen nennt.
+   - Fertig, wenn: das Projekt mit PDFs, Codesystem, Memos und Flächen importiert ist, die Text-Codierungen an der richtigen Stelle im PDF markiert sind (aus den Rechtecken in der .qdpx; die Excel-Liste war nicht nötig), die Zahl der Codierungen mit MAXQDA verglichen ist und eine Prüfliste die nicht eindeutig gefundenen Stellen nennt.
    - Die Dateien des Projekts kommen nicht ins Repo (es ist öffentlich); Tests nutzen nachgebaute Beispiele.
 5. **M4 Quellen, Kern**
    - Inhalt: `QUE-01` bis `QUE-05`, `QUE-10`, `QUE-12`, `QUE-14`, `APP-04`.
