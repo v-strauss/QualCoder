@@ -309,6 +309,25 @@ Ist-Stand in QualCoder (`8570cbe`): Die Oberflächen kommen aus Qt-Designer-Date
 | `DES-09` | Bestehende QualCoder-Ansichten schrittweise umstellen, zuerst Text codieren, Codebaum und Quellenverwaltung. Die Umstellung läuft über Stylesheet und Palette statt über einen Umbau der .ui-Dateien, damit Updates von QualCoder einmergebar bleiben. | SOLL |
 | `DES-10` | Barrierearm: Kontrast mindestens WCAG AA, vollständig per Tastatur bedienbar, sichtbarer Fokus. | SOLL |
 
+## Einfache Ansicht
+
+Idee (Volker, 7.12.2026): Das Programm als „zweites Gehirn“. Keine Projekte als Silos, sondern eine Bibliothek. Starten, Datei, Link oder Text hineinwerfen, codieren; später Codes zu höheren Codes ordnen; dann im Netz Beziehungen, Oberthemen und Anmerkungen. Die einfache Ansicht ist ein zweites Gesicht desselben Programms: Alles bisherige bleibt als „volle Ansicht“ erhalten, und beide arbeiten mit denselben Daten.
+
+| ID | Anforderung | Priorität |
+| --- | --- | --- |
+| `SIM-01` | Zwei Ansichten: einfach und voll. Umschalten geht in beide Richtungen ohne Neustart; das Programm merkt sich die Wahl. Die volle Ansicht ist unverändert. | MUSS |
+| `SIM-02` | Eine Bibliothek statt Projekte: Sie wird beim ersten Start angelegt und öffnet sich danach von selbst, ohne Fragen. Technisch ist sie ein QualCoder-Projekt. Bestehende Projekte lassen sich in die Bibliothek holen; das Original bleibt unverändert. | MUSS |
+| `SIM-03` | Etwas hinzufügen: Dateien, Links und Text irgendwo ins Fenster ziehen oder einfügen; dazu eigene Notizen. Ein Link wird nur geladen, wenn ich ihn selbst hinzufüge; gespeichert werden Text, Adresse und Zeitpunkt, ein Link auf ein PDF wird als PDF übernommen. Was nicht geht, wird genannt, der Rest kommt trotzdem an. | MUSS |
+| `SIM-04` | Lesen und codieren in einer Ansicht für Text, PDF und Bild: Stelle markieren, Code tippen, Eingabetaste. Vorschläge sind die vorhandenen Codes, die zuletzt benutzten zuerst. Flächen in PDFs und Bildern gehen genauso. | MUSS |
+| `SIM-05` | Die Codes der Quelle stehen daneben, die neuesten oben, mit ihren Stellen; ein Klick springt zur Stelle. | MUSS |
+| `SIM-06` | Themen: alle Codes auf einer Fläche. Ein Code auf einen anderen gezogen ergibt ein Thema (höherer Code), auf ein Thema gezogen gehört er dazu; Themen können in Themen liegen. Technisch sind Themen QualCoder-Kategorien. | MUSS |
+| `SIM-07` | Karte: ein Netz, in dem ich Codes und Themen ablege, einen auf den anderen ziehe und die Art der Beziehung wähle oder neu benenne. Daraus wird eine Relation der Ebene 2. Lage und Auswahl bleiben gespeichert. | MUSS |
+| `SIM-08` | Im Netz auch Oberthemen zuordnen und Anmerkungen machen: an Codes, Themen und Relationen sowie als freie Notizen auf der Fläche. | MUSS |
+| `SIM-09` | Nicht überladen: drei Orte (Bibliothek, Themen, Karte), keine Symbolleisten, Bausteine aus dem Design-System (`DES-01`). Was selten gebraucht wird, steht im Kontextmenü oder in der vollen Ansicht. | MUSS |
+| `SIM-10` | Sicherung ohne Zutun: einmal am Tag eine Kopie der Datenbank, die letzten zehn bleiben. | MUSS |
+| `SIM-11` | Entfernte Codierungen lassen sich gleich wieder zurückholen. | SOLL |
+| `SIM-12` | Audio und Video werden in die Bibliothek aufgenommen und vorerst in der vollen Ansicht codiert. | SOLL |
+
 ## REFI-QDA und Übernahme aus MAXQDA
 
 MAXQDA-Projekte kommen über das offene Format REFI-QDA (.qdpx) herein, das `refi.py` schon liest; der Fork härtet diesen Import mit echten MAXQDA-24-Exporten und schließt die bekannten Lücken durch Nachimporte.
@@ -364,10 +383,13 @@ Zuerst kommt das Datenmodell für Ebene 2, dann die Kernoberfläche, danach die 
    - Inhalt: Relation codieren in Bild und Audio/Video, `REL-22` bis `REL-24`, `RFI-05`, `UI-06`, `UI-07`, `KON-03` bis `KON-06`, `DES-08`, `APP-05`, `APP-06`.
    - In mehreren PRs, weil der Umfang groß ist: zuerst `REL-22` bis `REL-24` und `UI-06` (Netzwerk, Abfragen, Bericht), danach der Rest.
    - Fertig, wenn: Belege in allen vier Medientypen funktionieren, die Netzwerkansicht n:m-Relationen als eigene Knoten zeigt und der Bericht pro Relationstyp als docx exportiert.
-7. **M6 Quellen, erweitert**
+7. **M5a Einfache Ansicht** (vorgezogen, Entscheidung Volker, 7.12.2026)
+   - Inhalt: `SIM-01` bis `SIM-12`.
+   - Fertig, wenn: dieser Ablauf ohne Dialog zwischen den Schritten geht: Programm starten, ein PDF und einen Link hineinziehen, in beiden codieren, zwei Codes zu einem Thema ordnen, zwei Codes im Netz verbinden und eine Notiz dazu schreiben, in die volle Ansicht wechseln und dort dieselben Daten sehen.
+8. **M6 Quellen, erweitert**
    - Inhalt: `QUE-11`, `QUE-13`, `QUE-15` bis `QUE-18`, `DES-09`, `DES-10`.
    - Fertig, wenn: eine Audiodatei lokal transkribiert und gekoppelt wird, eine Fokusgruppe mit Sprechern importiert wird und ein gescanntes PDF nach OCR codierbar ist.
-8. **M7 Optional**
+9. **M7 Optional**
    - Inhalt: alle KANN-Punkte (`QUE-19` bis `QUE-22`, `REL-12`, `KON-07`), in der Reihenfolge, die ich dann festlege.
 
 ## Offene Fragen
@@ -400,3 +422,6 @@ Bis zu meiner Antwort arbeitet Claude Code mit der jeweils genannten Annahme wei
 | 22 | `DES-03` verlangt eine mitgelieferte Schrift (z. B. Inter). Vorbild für das Aussehen ist seit dem 6.12.2026 Things 3 für den Mac, das die Systemschrift verwendet. Trotzdem Inter mitliefern? | Vorerst die Schrift des Systems. Der Code nimmt Inter, sobald die Datei in `design/fonts/` liegt. |
 | 23 | `UI-01` verlangt Drag-and-drop zum Umordnen im Relationssystem. Reicht es, Typen in andere Gruppen und Relationen zu anderen Typen zu ziehen, oder brauche ich eine eigene Reihenfolge innerhalb einer Gruppe? | Ziehen wechselt Gruppe oder Typ; innerhalb einer Gruppe ist die Reihenfolge alphabetisch. |
 | 24 | Ist das Paradigma-Modell (`REL-04`) ein Relationstyp mit sechs Rollen oder ein Satz einzelner Typen (Phänomen–Ursache, Phänomen–Strategie usw.)? | Ein Typ mit den Rollen Phänomen, Bedingung, Kontext, intervenierende Bedingung, Strategie und Konsequenz; so bleibt ein Phänomen mit allen Teilen zusammen. |
+| 25 | Mit welcher Ansicht startet das Programm, solange ich nichts gewählt habe? | Mit der einfachen. Danach mit der zuletzt benutzten. |
+| 26 | Wo liegt die Bibliothek? | Im Benutzerordner als „QualCoder Library.qda“. Der Ordner „Dokumente“ wird oft mit iCloud abgeglichen, das verträgt eine Datenbank schlecht. |
+| 27 | Sind „höhere Codes“ und „Oberthemen“ dasselbe? | Ja, beides sind Themen, technisch Kategorien in QualCoder. Ein Code gehört zu höchstens einem Thema; weitere Zusammenhänge sind Relationen. |
