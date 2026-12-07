@@ -74,9 +74,10 @@ def test_code_and_relation_colors_stay_readable(theme):
 
 
 def test_colors_are_only_in_the_tokens():
-    """DES-01: no colour literals in the design package and in the views of level 2."""
+    """DES-01: no colour literals in the design package and in the fork's views."""
     package = ROOT / "src" / "qualcoder"
-    files = [*(package / "design").glob("*.py"), *(package / "relations").glob("*.py")]
+    files = [*(package / "design").glob("*.py"), *(package / "relations").glob("*.py"),
+             *(package / "simple").glob("*.py")]
     found = [f"{f.name}: {m}" for f in files if f.name != "tokens.py"
              for m in re.findall(r"[\"']#[0-9a-fA-F]{3,8}[\"']", f.read_text(encoding="utf-8"))]
     assert set(found) <= {"colors.py: \"#ffffff\"", "colors.py: \"#000000\""}  # ends of the lightness scale

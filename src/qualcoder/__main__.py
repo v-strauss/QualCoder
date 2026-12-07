@@ -113,6 +113,7 @@ from qualcoder.report_sql import DialogSQL
 from qualcoder.dialog_text_stats import DialogTextStats
 from qualcoder import fork_migrations  # FORK-HOOK(DAT-05)
 from qualcoder.relations import views as relation_views  # FORK-HOOK(DES-05)
+from qualcoder import simple  # FORK-HOOK(SIM-01)
 from qualcoder.rqda import RqdaImport
 from qualcoder.settings import DialogSettings
 from qualcoder.special_functions import DialogSpecialFunctions
@@ -1035,6 +1036,7 @@ Click "Yes" to start now.')
         self.init_project_panel()
         self.update_ai_menu_options()
         relation_views.install(self)  # FORK-HOOK(DES-05)
+        simple.install(self)  # FORK-HOOK(SIM-01)
 
     def init_project_panel(self):
         """Wire the project cards, recent projects list and log toggle in the Project tab."""
@@ -4467,7 +4469,9 @@ def gui():
     if startup_language_error is not None:
         Message(qual_app, "Translation error", startup_language_error, "warning").exec()
 
+    simple.choose(qual_app)  # FORK-HOOK(SIM-01)
     ex = MainWindow(qual_app)
+    project_path = simple.start(ex, project_path)  # FORK-HOOK(SIM-01)
     try:
         if project_path:
             split_ = project_path.split("|")

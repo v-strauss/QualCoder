@@ -23,7 +23,8 @@ https://github.com/ccbogel/QualCoder
 
 Every call tr("...") in the fork's modules is a fork string (gettext domain qualcoder_fork,
 see src/qualcoder/fork_i18n.py). This tool
-  - collects them from src/qualcoder/fork_*.py, relations/, importers/ and design/,
+  - collects them from src/qualcoder/fork_*.py, relations/, importers/,
+    design/ and simple/,
   - updates src/qualcoder/i18n/fork/<lang>.po (keeps existing translations, marks new
     strings untranslated, drops unused ones),
   - compiles <lang>.mo next to it.
@@ -43,7 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "qualcoder"
 I18N = PACKAGE / "i18n" / "fork"
 LANGUAGES = ("de",)
-FORK_SOURCES = ("fork_*.py", "relations/*.py", "importers/*.py", "design/*.py")
+FORK_SOURCES = ("fork_*.py", "relations/*.py", "importers/*.py", "design/*.py", "simple/*.py")
 
 
 def fork_strings() -> dict[str, list[str]]:

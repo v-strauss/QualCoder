@@ -72,6 +72,8 @@ def project_opened(window) -> None:
 def project_closed(window) -> None:
     """FORK-HOOK(DES-05), called before QualCoder closes the project's database."""
 
+    if getattr(window, 'look', None) is not None:
+        window.look.project_closed()
     if getattr(window, 'relation_views', None) is not None:
         window.relation_views.project_closed()
 
@@ -135,6 +137,13 @@ class RelationViews(QtCore.QObject):
         if not self.is_open or self.app.conn is None:
             return None
         return RelationsModel(self.app.conn, self.app.settings['codername'])
+
+    @property
+    def front(self) -> QtWidgets.QWidget:
+        """The window the user sees: QualCoder's own or the simple look (SIM-01)."""
+
+        look = getattr(self.window, 'look', None)
+        return self.window if look is None else look.front
 
     @property
     def base_size(self) -> int:
@@ -393,7 +402,7 @@ class RelationViews(QtCore.QObject):
             name: what the report is about, e.g. the name of a type; part of title and file name
         """
 
-        parent, word, page = parent or self.window, tr("Word document") + " (*.docx)", tr("Web page") + " (*.html)"
+        parent, word, page = parent or self.front, tr("Word document") + " (*.docx)", tr("Web page") + " (*.html)"
         file_name = re.sub(r'[\\/:*?"<>|\s]+', "_", f"{self.project_name}_{name}")[:100].strip("_.") + ".docx"
         path, chosen = QtWidgets.QFileDialog.getSaveFileName(parent, tr("Save report"),
                                                              str(self.export_folder / file_name), f"{word};;{page}")
@@ -437,7 +446,7 @@ class RelationViews(QtCore.QObject):
                 card.raise_()
                 card.activateWindow()
                 return card
-        card = RelationCard(self.window, self, relid, rtid, items, evidence)
+        card = RelationCard(self.front, self, relid, rtid, items, evidence)
         self.cards.append(card)
         card.finished.connect(lambda: self._card_closed(card, [psid for psid, _ in evidence]))
         card.show()
@@ -459,7 +468,7 @@ class RelationViews(QtCore.QObject):
 
     def delete_relation(self, relid: int, parent=None) -> bool:
         label = self.model.relation_label(relid)
-        if not ask(parent or self.window, tr("Delete relation?"),
+        if not ask(parent or self.front, tr("Delete relation?"),
                    tr("“%s” and its list of evidence will be deleted. Codes and codings stay.") % label,
                    tr("Delete"), 'danger'):
             return False
@@ -531,6 +540,9 @@ class RelationViews(QtCore.QObject):
         passage = self.model.get_passage(psid)
         if passage is None:
             return
+        if self.front is not self.window:
+            self.front.show_passage(passage)
+            return
         if passage.kind != 'text':
             inform(self.window, tr("Not possible yet"),
                    tr("Passages in images, audio and video can be shown with a later version."))
@@ -554,7 +566,7 @@ class RelationViews(QtCore.QObject):
             names += "\n" + tr("and %d more") % (len(relids) - 8)
         text = tr("These relations lose members:") + f"\n{names}\n\n" + tr(
             "If you keep them, a relation whose role becomes empty is marked as incomplete.")
-        dialog = Question(self.window, tr("What should happen to the relations?"), text, [
+        dialog = Question(self.front, tr("What should happen to the relations?"), text, [
             ('cancel', tr("Cancel"), 'quiet'), ('delete', tr("Delete them too"), 'danger'),
             ('keep', tr("Keep them"), 'primary')], self.base_size)
         dialog.exec()
