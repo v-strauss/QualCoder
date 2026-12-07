@@ -109,6 +109,9 @@ QWidget[kind="plain"], QLabel, QScrollArea {{ background: transparent; }}
 QScrollArea {{ border: none; }}
 {labels}
 QLabel[kind="hint"] {{ color: {c.text_muted}; }}
+QLabel[kind="link"] {{ font-weight: 500; }}
+QLabel[kind="link"]:hover {{ color: {c.accent}; }}
+QLabel[kind="link"]:focus {{ color: {c.accent}; text-decoration: underline; }}
 QLabel[kind="section"] {{ color: {c.accent}; font-size: {size['heading']}pt; font-weight: 600; }}
 QLabel[kind^="badge"] {{ font-size: {size['hint']}pt; font-weight: 500; padding: 2px 8px; border-radius: {t.RADIUS_S}px; }}
 {states}

@@ -68,49 +68,21 @@ EVIDENCE = [("Da macht man dann Dinge schnell, schnell, und genau dabei passiere
             ("der Druck schweißt uns zusammen", CONTRADICTS)]
 
 
-def scroll(content: QtWidgets.QWidget) -> QtWidgets.QScrollArea:
-    area = QtWidgets.QScrollArea()
-    area.setWidgetResizable(True)
-    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    content.setProperty('kind', 'plain')
-    area.setWidget(content)
-    area.viewport().setAutoFillBackground(False)
-    return area
-
-
-def holder(layout: QtWidgets.QLayout) -> QtWidgets.QWidget:
-    widget = QtWidgets.QWidget()
-    widget.setProperty('kind', 'plain')
-    widget.setLayout(layout)
-    return widget
-
-
 # ---- example view ----------------------------------------------------------------------
-
-def fill_row(item: QtWidgets.QTreeWidgetItem, count=None, color=None, icon=None, warn=False, bold=False):
-    for role, value in ((w.COUNT_ROLE, count), (w.COLOR_ROLE, color), (w.ICON_ROLE, icon), (w.WARN_ROLE, warn)):
-        item.setData(0, role, value)
-    if bold:
-        font = QtGui.QFont()
-        font.setWeight(QtGui.QFont.Weight.DemiBold)
-        item.setFont(0, font)
-    item.setToolTip(0, "Eine Rolle ist unbesetzt" if warn else item.text(0))
-    return item
-
 
 def relation_tree() -> w.Tree:
     tree = w.Tree()
 
     def add(parent, text, *args, **kwargs):
-        return fill_row(QtWidgets.QTreeWidgetItem(parent, [text]), *args, **kwargs)
+        return w.fill_row(QtWidgets.QTreeWidgetItem(parent, [text]), *args, **kwargs)
 
-    causal = add(tree, "Kausal", icon='group', bold=True)
+    causal = add(tree, "Kausal", icon_name='group', bold=True)
     causes = add(causal, "verursacht", 9, CAUSES)
     selected = add(causes, "Druck führt zu Fehlern", 5)
     add(causes, "Weniger Personal", 4)
-    add(causes, "Unklare Ziele", 0, warn=True)
+    add(causes, "Unklare Ziele", 0, warning="Eine Rolle ist unbesetzt")
     add(causal, "begünstigt", 2, SUPPORTS)
-    contrast_group = add(tree, "Gegensatz", icon='group', bold=True)
+    contrast_group = add(tree, "Gegensatz", icon_name='group', bold=True)
     add(contrast_group, "widerspricht", 3, CONTRADICTS)
     add(contrast_group, "ist Alternative zu", 0, t.RELATION_COLORS[2])
     tree.expandAll()
@@ -122,10 +94,10 @@ def navigation() -> QtWidgets.QWidget:
     areas = w.Tree(whole=True)
     for text, icon, count in (("Quellen", 'text', None), ("Codes", 'code', None), ("Relationen", 'relation', None),
                               ("Relation in Arbeit", 'tray', 3)):
-        fill_row(QtWidgets.QTreeWidgetItem(areas, [text]), count, icon=icon)
+        w.fill_row(QtWidgets.QTreeWidgetItem(areas, [text]), count, icon_name=icon)
     footer = w.hbox(w.Button("Neuer Typ", 'quiet', 'add'), None, w.IconButton('search', "Suchen"),
                     w.IconButton('filter', "Filtern"), spacing=2)
-    side = holder(w.vbox(areas, relation_tree(), footer, spacing=t.SPACE_M, margin=t.SPACE_M))
+    side = w.holder(w.vbox(areas, relation_tree(), footer, spacing=t.SPACE_M, margin=t.SPACE_M))
     side.setProperty('kind', 'sidebar')
     side.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
     return side
@@ -164,12 +136,12 @@ def work_area() -> QtWidgets.QWidget:
     page = w.vbox(w.vbox(w.label("Interview 03", 'title'), w.label("4 Codes, 3 Belege", 'hint'),
                          spacing=t.SPACE_XS), document(), spacing=t.SPACE_L)
     page.setContentsMargins(0, t.SPACE_L, 0, 0)
-    tabs.addTab(holder(page), "Interview 03")
+    tabs.addTab(w.holder(page), "Interview 03")
     tabs.addTab(w.EmptyState('pdf', "Jahresbericht.pdf", "In der Vorschau hat dieser Reiter keinen Inhalt."),
                 "Jahresbericht.pdf")
     layout = w.vbox(tabs)
     layout.setContentsMargins(t.SPACE_XL, t.SPACE_XS, t.SPACE_XL, t.SPACE_M)
-    area = holder(layout)
+    area = w.holder(layout)
     area.setMinimumWidth(320)
     return area
 
@@ -184,7 +156,7 @@ def profile() -> QtWidgets.QWidget:
               w.Quote("Die Zahl der Rückfragen stieg in Monaten mit Unterbesetzung.", "Jahresbericht.pdf, S. 12",
                       CAUSES, 'pdf')]
     head = w.hbox(w.ColorDot(CODES['Zeitdruck']), w.label("Zeitdruck", 'title'), None)
-    return holder(w.vbox(
+    return w.holder(w.vbox(
         w.vbox(head, w.label("14 Segmente in 6 Quellen", 'hint'), spacing=t.SPACE_XS),
         w.vbox(w.section("verursacht"), relation("Druck führt zu Fehlern", "Ursache · Belegt", *quotes)),
         w.vbox(w.section("widerspricht"), relation("Zusammenhalt oder Rückzug", "Position A · Hypothese")), None,
@@ -202,10 +174,10 @@ def tray() -> QtWidgets.QWidget:
 
 
 def example_view() -> QtWidgets.QWidget:
-    right = w.vbox(scroll(profile()), tray(), spacing=0)
+    right = w.vbox(w.scroll(profile()), tray(), spacing=0)
     right.setStretch(0, 1)
     split = QtWidgets.QSplitter(Qt.Orientation.Horizontal)
-    for part in (navigation(), work_area(), holder(right)):
+    for part in (navigation(), work_area(), w.holder(right)):
         split.addWidget(part)
     split.setStretchFactor(1, 1)
     split.setSizes([270, 710, 340])
@@ -248,9 +220,9 @@ def relation_card() -> QtWidgets.QWidget:
     card.setMinimumWidth(420)
     buttons = w.hbox(None, w.Button("Abbrechen", 'quiet'), w.Button("Sichern", 'primary'))
     buttons.setContentsMargins(t.SHADOW_SIZE, 0, t.SHADOW_SIZE, 0)
-    column = holder(w.vbox(card, buttons, spacing=t.SPACE_XS))
+    column = w.holder(w.vbox(card, buttons, spacing=t.SPACE_XS))
     column.setMaximumWidth(680)
-    return scroll(holder(w.vbox(w.hbox(column), None, margin=t.SPACE_XL)))
+    return w.scroll(w.holder(w.vbox(w.hbox(column), None, margin=t.SPACE_XL)))
 
 
 # ---- building blocks -------------------------------------------------------------------
@@ -261,11 +233,11 @@ def swatch(name: str, color: str, theme: t.Theme) -> QtWidgets.QWidget:
     area.setMinimumHeight(36)
     area.setStyleSheet(f"background: {color}; color: {ink_on(color)}; border: 1px solid {theme.border}; "
                        f"border-radius: {t.RADIUS_S}px;")
-    return holder(w.vbox(area, w.label(name, 'hint'), spacing=2))
+    return w.holder(w.vbox(area, w.label(name, 'hint'), spacing=2))
 
 
 def group(title: str, *items) -> QtWidgets.QWidget:
-    return holder(w.vbox(w.section(title), *items, spacing=t.SPACE_M))
+    return w.holder(w.vbox(w.section(title), *items, spacing=t.SPACE_M))
 
 
 def blocks(theme: t.Theme, base_size: int) -> QtWidgets.QWidget:
@@ -281,7 +253,7 @@ def blocks(theme: t.Theme, base_size: int) -> QtWidgets.QWidget:
              ("Fehler", theme.danger), ("Warnung", theme.warning), ("Erfolg", theme.success)]
     for i, (name, color) in enumerate(names):
         grid.addWidget(swatch(name, color, theme), i // 3, i % 3)
-    colors = group("Farben", holder(grid), w.label("Vorschläge für Relationstypen", 'hint'),
+    colors = group("Farben", w.holder(grid), w.label("Vorschläge für Relationstypen", 'hint'),
                    w.hbox(*(w.ColorDot(c, ring=True) for c in t.RELATION_COLORS), None))
 
     off = w.Button("Gesperrt")
@@ -347,7 +319,7 @@ def blocks(theme: t.Theme, base_size: int) -> QtWidgets.QWidget:
                      margin=t.SPACE_XL)
     columns.setStretch(0, 1)
     columns.setStretch(1, 1)
-    return scroll(holder(columns))
+    return w.scroll(w.holder(columns))
 
 
 # ---- window ----------------------------------------------------------------------------

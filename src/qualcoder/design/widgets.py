@@ -41,6 +41,8 @@ COLOR_ROLE = Qt.ItemDataRole.UserRole + 101  # colour of a code or relation type
 COUNT_ROLE = Qt.ItemDataRole.UserRole + 102  # number shown in brackets behind the name
 ICON_ROLE = Qt.ItemDataRole.UserRole + 103  # name from icons.ICONS
 WARN_ROLE = Qt.ItemDataRole.UserRole + 104  # True: show the warning icon (incomplete relation)
+CODE_ROLE = Qt.ItemDataRole.UserRole + 105  # True: the colour is that of a code (filled dot instead of a ring)
+NOTE_ROLE = Qt.ItemDataRole.UserRole + 106  # quiet text behind the name, e.g. the category of a code
 
 
 # ---- panes -----------------------------------------------------------------------------
@@ -68,6 +70,10 @@ class _PaneMixin:
         if theme is not self.theme:
             self.theme = theme
             self.restyle()
+
+    @property
+    def base_size(self) -> int:
+        return self._base_size
 
     def set_base_size(self, base_size: int) -> None:
         self._base_size = base_size
@@ -170,6 +176,35 @@ def line() -> QtWidgets.QFrame:
     return result
 
 
+def holder(layout: QtWidgets.QLayout) -> QtWidgets.QWidget:
+    """Widget without a look of its own around a layout."""
+
+    result = QtWidgets.QWidget()
+    result.setProperty('kind', 'plain')
+    result.setLayout(layout)
+    return result
+
+
+class _ScrollArea(QtWidgets.QScrollArea):
+    def minimumSizeHint(self) -> QtCore.QSize:
+        size = super().minimumSizeHint()
+        if self.widget() is not None:
+            size.setWidth(max(size.width(), self.widget().minimumSizeHint().width() + 10))  # 10: scroll bar
+        return size
+
+
+def scroll(content: QtWidgets.QWidget) -> QtWidgets.QScrollArea:
+    """Content that scrolls up and down; its width is never cut off."""
+
+    area = _ScrollArea()
+    area.setWidgetResizable(True)
+    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    content.setProperty('kind', 'plain')
+    area.setWidget(content)
+    area.viewport().setAutoFillBackground(False)
+    return area
+
+
 def section(text: str) -> QtWidgets.QWidget:
     """Heading in the accent colour with a fine line below. It replaces frames around groups."""
 
@@ -225,7 +260,7 @@ class ElidedLabel(QtWidgets.QLabel):
 # ---- controls --------------------------------------------------------------------------
 
 class Button(_Themed, QtWidgets.QPushButton):
-    """kind: primary (one per view), secondary, quiet (text only), danger."""
+    """kind: primary (one per view), secondary, quiet (text only), danger, pill (small, shows a value)."""
 
     def __init__(self, text: str, kind: str = 'secondary', icon_name: str | None = None):
         super().__init__(text)
@@ -238,6 +273,31 @@ class Button(_Themed, QtWidgets.QPushButton):
         if self._icon_name:
             colors = {'primary': theme.on_accent, 'quiet': theme.text_muted, 'danger': theme.danger}
             self.setIcon(icon(self._icon_name, theme, colors.get(self.property('kind'), theme.text)))
+
+
+class LinkLabel(QtWidgets.QLabel):
+    """Text that opens something with a click or Return. Unlike a button it can wrap."""
+
+    clicked = pyqtSignal()
+
+    def __init__(self, text: str):
+        super().__init__(text)
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setWordWrap(True)
+        self.setProperty('kind', 'link')
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAccessibleName(text)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
+            self.clicked.emit()
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.clicked.emit()
+        else:
+            super().keyPressEvent(event)
 
 
 class IconButton(_Themed, QtWidgets.QToolButton):
@@ -371,6 +431,10 @@ class ColorDot(QtWidgets.QWidget):
         self._color, self._ring = color, ring
         self.setFixedSize(12, 12)
 
+    def set_color(self, color: str | None) -> None:
+        self._color = color
+        self.update()
+
     def paintEvent(self, event):
         painter = QtGui.QPainter(self)
         draw_dot(painter, QtCore.QRectF(self.rect()), self._color, theme_of(self), self._ring)
@@ -490,20 +554,43 @@ class RoleField(QtWidgets.QFrame):
 
 
 class Quote(QtWidgets.QWidget):
-    """Evidence: the passage with its source, marked with the dashed line of the type."""
+    """Evidence: the passage with its source, marked with the dashed line of the type.
+    A click or Return asks to show the passage in its source."""
+
+    clicked = pyqtSignal()
 
     def __init__(self, text: str, source: str, color: str | None, icon_name: str = 'text'):
         super().__init__()
         self._color = color
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAccessibleName(f"{text} ({source})")
         layout = vbox(label(text, wrap=True), hbox(IconLabel(icon_name, size=14), ElidedLabel(source, 'hint')),
                       spacing=t.SPACE_XS)
         layout.setContentsMargins(t.SPACE_M, 2, 0, 2)
         self.setLayout(layout)
 
+    def set_color(self, color: str | None) -> None:
+        self._color = color
+        self.update()
+
     def paintEvent(self, event):
         painter = QtGui.QPainter(self)
+        if self.hasFocus():
+            painter.setPen(QtGui.QPen(QtGui.QColor(theme_of(self).accent), 1))
+            painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
         painter.setPen(dashed_pen(self._color, theme_of(self)))
         painter.drawLine(1, 2, 1, self.height() - 2)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
+            self.clicked.emit()
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.clicked.emit()
+        else:
+            super().keyPressEvent(event)
 
 
 def dashed_pen(color: str | None, theme: Theme) -> QtGui.QPen:
@@ -581,9 +668,25 @@ class Tree(QtWidgets.QTreeWidget):
         super().drawRow(painter, option, index)
 
 
+def fill_row(item: QtWidgets.QTreeWidgetItem, count: int | None = None, color: str | None = None,
+             icon_name: str | None = None, warning: str = "", bold: bool = False, code: bool = False,
+             note: str = "") -> QtWidgets.QTreeWidgetItem:
+    """Set what RowDelegate shows. warning: what is wrong, shown as tooltip."""
+
+    for role, value in ((COUNT_ROLE, count), (COLOR_ROLE, color), (ICON_ROLE, icon_name), (WARN_ROLE, bool(warning)),
+                        (CODE_ROLE, code), (NOTE_ROLE, note)):
+        item.setData(0, role, value)
+    if bold:
+        font = QtGui.QFont()
+        font.setWeight(QtGui.QFont.Weight.DemiBold)
+        item.setFont(0, font)
+    item.setToolTip(0, warning or item.text(0))
+    return item
+
+
 class RowDelegate(QtWidgets.QStyledItemDelegate):
     """Row of a tree or list: colour or icon, name, number in brackets, warning (UI-01).
-    The row reads COLOR_ROLE, ICON_ROLE, COUNT_ROLE and WARN_ROLE."""
+    The row reads the roles at the top of this file; fill_row() sets them."""
 
     def sizeHint(self, option, index):
         size = super().sizeHint(option, index)
@@ -599,7 +702,8 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
             icon(icon_name, theme).paint(painter, QtCore.QRect(rect.left(), middle - 8, 16, 16))
             rect.setLeft(rect.left() + 22)
         elif color:
-            draw_dot(painter, QtCore.QRectF(rect.left() + 2, middle - 6, 12, 12), color, theme, ring=True)
+            draw_dot(painter, QtCore.QRectF(rect.left() + 2, middle - 6, 12, 12), color, theme,
+                     ring=not index.data(CODE_ROLE))
             rect.setLeft(rect.left() + 22)
         else:
             rect.setLeft(rect.left() + 10)  # below the name of the type, not below its colour
@@ -607,7 +711,9 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
             icon('warning', theme, theme.warning).paint(painter, QtCore.QRect(rect.right() - 16, middle - 8, 16, 16))
             rect.setRight(rect.right() - 22)
         count = index.data(COUNT_ROLE)
-        count_text = "" if count is None else f"({count})"
+        count_text = (index.data(NOTE_ROLE) or "") if count is None else f"({count})"
+        if count is None:
+            count_text = option.fontMetrics.elidedText(count_text, Qt.TextElideMode.ElideRight, rect.width() // 3)
         count_width = option.fontMetrics.horizontalAdvance(count_text) + 8 if count_text else 0
         font = QtGui.QFont(option.font)
         stored = index.data(Qt.ItemDataRole.FontRole)
