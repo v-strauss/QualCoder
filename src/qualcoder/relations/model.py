@@ -175,6 +175,16 @@ class ItemInfo:
 
 
 @dataclass(frozen=True)
+class Link:
+    """A member of a relation as a line of the network (REL-22). A coding counts as its code."""
+    relid: int
+    role: str
+    order: int  # place of the role in its type, 0 is the first
+    item_type: str
+    item_id: int
+
+
+@dataclass(frozen=True)
 class EvidenceMark:
     """Evidence in a source, as drawn in the coding views (UI-03)."""
     psid: int
@@ -908,21 +918,45 @@ class RelationsModel:
                 return row[0], prefix.rstrip('s')
         return row[0], 'text'
 
+    def source_file(self, fid: int) -> tuple[str, str]:
+        """Media path and text of a source."""
+
+        row = self._one("SELECT ifnull(mediapath, ''), ifnull(fulltext, '') FROM source WHERE id = ?", [fid])
+        return ("", "") if row is None else tuple(row)
+
     def evidence_sources(self) -> list[tuple[int, str]]:
         """Sources that hold evidence, for the filter of the overview (REL-20)."""
 
         return self.conn.execute("SELECT id, name FROM source WHERE id IN (SELECT p.fid FROM relation_evidence e "
                                  "JOIN rel_passage p ON p.psid = e.psid) ORDER BY name COLLATE NOCASE").fetchall()
 
+    def items_below(self, item_type: str, item_id: int) -> list[tuple[str, int]]:
+        """The item itself; for a category also all categories and codes below it."""
+
+        if item_type != 'category':
+            return [(item_type, item_id)]
+        return self.conn.execute("""WITH RECURSIVE cats(id) AS (SELECT ?
+            UNION SELECT catid FROM code_cat JOIN cats ON supercatid = id),
+            codes(id) AS (SELECT cid FROM code_name WHERE catid IN (SELECT id FROM cats)
+            UNION SELECT cid FROM code_name JOIN codes ON supercid = id)
+            SELECT 'category', id FROM cats UNION ALL SELECT 'code', id FROM codes""", [item_id]).fetchall()
+
+    def links(self) -> list[Link]:
+        """Members of all relations, for the network and its queries (REL-22, REL-23)."""
+
+        return [Link(*r) for r in self.conn.execute("""SELECT DISTINCT m.relid, ro.name,
+            (SELECT count(*) FROM rel_role o WHERE o.rtid = ro.rtid
+                AND (o.sortorder, o.roleid) < (ro.sortorder, ro.roleid)) AS place,
+            CASE WHEN m.item_type IN ('ctid', 'imid', 'avid') THEN 'code' ELSE m.item_type END,
+            CASE m.item_type WHEN 'ctid' THEN (SELECT cid FROM code_text WHERE ctid = m.item_id)
+                WHEN 'imid' THEN (SELECT cid FROM code_image WHERE imid = m.item_id)
+                WHEN 'avid' THEN (SELECT cid FROM code_av WHERE avid = m.item_id) ELSE m.item_id END
+            FROM relation_member m JOIN rel_role ro ON ro.roleid = m.roleid ORDER BY m.relid, place, m.rmid""")]
+
     def coding_counts(self, item_type: str, item_id: int) -> tuple[int, int]:
         """Number of coded segments and of their sources, for a code or a category with all below it."""
 
-        cids = [item_id]
-        if item_type == 'category':
-            cids = [r[0] for r in self.conn.execute("""WITH RECURSIVE cats(id) AS (SELECT ?
-                UNION SELECT catid FROM code_cat JOIN cats ON supercatid = id),
-                codes(id) AS (SELECT cid FROM code_name WHERE catid IN (SELECT id FROM cats)
-                UNION SELECT cid FROM code_name JOIN codes ON supercid = id) SELECT id FROM codes""", [item_id])]
+        cids = [id_ for kind, id_ in self.items_below(item_type, item_id) if kind == 'code']
         rows = []
         for table, col in (('code_text', 'fid'), ('code_image', 'id'), ('code_av', 'id')):
             for start in range(0, len(cids), 500):
