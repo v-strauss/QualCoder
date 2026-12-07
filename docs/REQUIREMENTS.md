@@ -353,8 +353,10 @@ Zuerst kommt das Datenmodell für Ebene 2, dann die Kernoberfläche, danach die 
    - Inhalt: `REL-01` bis `REL-11`, `REL-13`, `REL-20`, `REL-21`, `UI-01` bis `UI-05`, `KON-02`; vorher `DES-01` bis `DES-07` mit dem Vorschaufenster zur Freigabe, alle neuen Ansichten bauen darauf auf.
    - Fertig, wenn: dieser Ablauf ohne Fehler geht: Typ „verursacht“ anlegen, aus zwei Kategorien je einen Code als Ursache und aus zwei anderen je einen Code als Wirkung zuordnen, Belege aus zwei verschiedenen Dokumenten codieren, die Relation erscheint im Code-Steckbrief aller vier Codes und in der Übersicht. Das Vorschaufenster des Design-Systems ist von mir freigegeben, und alle neuen Ansichten folgen ihm in hell und dunkel.
 4. **M3 MAXQDA-Übernahme**
-   - Inhalt: `RFI-01` bis `RFI-04`.
-   - Fertig, wenn: ein echtes MAXQDA-24-Testprojekt mit Text, PDF, Bild, Audio und Video importiert ist, interne Links als Relationen vorliegen, PDF-Codierungen nachimportiert sind und eine Liste der verbliebenen Verluste in `docs/refi-maxqda.md` steht.
+   - Reduziert (Entscheidung Volker, 7.12.2026): Die Übernahme wird einmal gebraucht, für ein bestimmtes MAXQDA-Projekt, das nur PDFs enthält.
+   - Inhalt: `RFI-01` nur für PDFs, `RFI-03`; `RFI-02` nur, falls das Projekt interne Links enthält. Zurückgestellt, vielleicht später: `RFI-01` für Text, Bild, Audio und Video sowie `RFI-04`.
+   - Fertig, wenn: das Projekt mit PDFs, Codesystem, Memos und Flächen importiert ist, die Text-Codierungen an der richtigen Stelle im PDF markiert sind (aus den Rechtecken in der .qdpx; die Excel-Liste war nicht nötig), die Zahl der Codierungen mit MAXQDA verglichen ist und eine Prüfliste die nicht eindeutig gefundenen Stellen nennt.
+   - Die Dateien des Projekts kommen nicht ins Repo (es ist öffentlich); Tests nutzen nachgebaute Beispiele.
 5. **M4 Quellen, Kern**
    - Inhalt: `QUE-01` bis `QUE-05`, `QUE-10`, `QUE-12`, `QUE-14`, `APP-04`.
    - Fertig, wenn: eine Webseite per URL als Text und PDF importiert und codiert werden kann, gif/tif/webp/svg sich codieren lassen und ein f4-Transkript mit Zeitmarken synchron zum Medium läuft.
@@ -380,7 +382,7 @@ Bis zu meiner Antwort arbeitet Claude Code mit der jeweils genannten Annahme wei
 | 5 | Soll die alte QualCoder-Oberfläche für Segment-Links im Fork bleiben? | Ausgeblendet, Daten werden über `REL-14` übernommen. Stand M2: In Text und PDF sind die Einträge „Start link / End link“ ausgeblendet. Das Link-Fenster und die Einträge in Bild und Audio/Video bleiben, bis man dort Relationen codieren kann (M5). |
 | 6 | Webseiten beim Import immer als Text und PDF speichern oder pro Import wählen? | Beides, abwählbar im Importdialog. |
 | 7 | Wie oft sollen Updates von QualCoder eingemergt werden? | Bei jedem QualCoder-Release, als eigener PR. |
-| 8 | Gibt es ein MAXQDA-24-Testprojekt, das ich als .qdpx und als Excel-Liste der codierten Segmente exportiere? | Ohne Testdatei bleibt `M3` offen. |
+| 8 | Gibt es ein MAXQDA-24-Testprojekt, das ich als .qdpx und als Excel-Liste der codierten Segmente exportiere? | Volker, 7.12.2026: Es gibt ein echtes Projekt, nur mit PDFs; es wird als .qdpx und als Excel-Liste exportiert und bleibt lokal. Ohne diese Dateien bleibt `M3` offen. |
 | 9 | Wie sollen Programm und Icon des Forks heißen? | Ein Arbeitstitel bis zur Entscheidung; Einstellungsordner getrennt von QualCoder (APP-05). |
 | 10 | Welche Stilrichtung: schlicht und ruhig wie moderne Schreib- und Notizprogramme, oder farbiger? | Schlicht: neutrale Grautöne, ein Akzentton, Farbe vor allem für Codes und Relationen. |
 | 11 | Ziel der Kompatibilität: „QualCoder 4.0“ oder der aktuelle Stand? `master` ist 4.1 in Entwicklung mit Datenbank v18, und `coded_links` gibt es erst seit v18. | Der QualCoder-Stand, auf dem der Fork beruht; zusätzlich ein Rauchtest mit dem Tag `4.0`. |

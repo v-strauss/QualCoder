@@ -29,6 +29,7 @@ uv run python tools/run_upstream_tests.py       # upstream tests against tests/u
 uv run python tools/check_vanilla_compat.py     # vanilla QualCoder (upstream base commit) opens a fork project
 uv run python tools/build_fork_i18n.py          # extract fork strings, update i18n/fork/de.po, compile .mo
 uv run python tools/design_preview.py            # design system preview (DES-06); --screenshots <folder> saves PNGs
+uv run python tools/import_maxqda_pdf.py x.qdpx x.qda  # one-time MAXQDA import, PDFs only (docs/refi-maxqda.md)
 uv run python tools/make_perf_project.py        # NFR-03 timings with 200 sources, 20,000 segments, 2,000 relations
 ```
 `tests/conftest.py` sets `QT_QPA_PLATFORM=offscreen` and points `HOME` at a temporary folder, so tests never touch `~/.qualcoder`.
