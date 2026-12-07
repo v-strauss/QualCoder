@@ -9,7 +9,7 @@ This repository is a fork of [QualCoder](https://github.com/ccbogel/QualCoder) t
 
 ## Rules
 - One milestone = one branch = one PR, with small commits that each run. Name the requirement ID in commit messages and PRs (`REL-14: migrate coded_links`).
-- New functionality goes into new modules inside the package: `src/qualcoder/relations/`, `importers/`, `design/`, `fork_migrations.py`, `fork_i18n.py`.
+- New functionality goes into new modules inside the package: `src/qualcoder/relations/`, `simple/`, `importers/`, `design/`, `fork_migrations.py`, `fork_i18n.py`.
 - Upstream files are touched only with one-line calls marked `# FORK-HOOK(<ID>)`. Add every new hook to section 4 of `docs/architecture-notes.md`. Never refactor upstream code for style.
 - Never change the structure of existing QualCoder tables. New tables and triggers only, through versioned migrations in `fork_migrations.py`. The fork's version lives in `fork_meta`, never in `project.databaseversion`.
 - `App.version` must keep starting with "QualCoder ", or vanilla QualCoder refuses to open fork projects.
@@ -45,9 +45,15 @@ uv run python tools/make_perf_project.py        # NFR-03 timings with 200 source
 - The views are `relations/ui_*.py`; `relations/views.py` (`RelationViews`, `app.relation_views`) owns docks, menu and shortcuts. Call `views.changed()` after every write.
 - Fork strings use `tr()` from `fork_i18n.py`; run `tools/build_fork_i18n.py` and add the German text to `i18n/fork/de.po` (a test fails on untranslated strings).
 
+## Simple look
+- `simple/` is the second look: one library in the home folder, pages Library, Topics and Map. The full QualCoder window stays unchanged and runs unseen behind it.
+- SQL of this look lives only in `simple/store.py`; relations go through `RelationsModel`. Call `window.changed([tables])` after every write.
+- `simple/web.py` is the only place that loads something from the network, and only for a link the user added.
+- Keep it small: rare things go into a context menu or stay in the full look.
+
 ## Design
 - The model is Things 3 for Mac: simple, white canvas, light grey sidebar, large titles, space instead of frames, one blue accent.
-- Build views from `design/widgets.py` inside a `Pane` or `PaneDialog`. Colours and sizes come from `design/tokens.py` only (a test fails on colour literals in `design/` and `relations/`).
+- Build views from `design/widgets.py` inside a `Pane` or `PaneDialog`. Colours and sizes come from `design/tokens.py` only (a test fails on colour literals in `design/`, `relations/` and `simple/`).
 
 ## Remotes
 - `origin` = github.com/v-strauss/QualCoder (the fork), `upstream` = github.com/ccbogel/QualCoder.

@@ -96,6 +96,17 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 | `RFI-01`, `RFI-03` (reduziert, M3) | `refi.load_codings_for_pdf_areas` zählt von oben, MAXQDA von unten | `tools/import_maxqda_pdf.py`, einmalig, nur PDFs; siehe `docs/refi-maxqda.md`. Excel-Nachimport zurückgestellt | neu |
 | `RFI-05` | `refi.project_xml` 2266 schreibt keine Links | exportierte .qdpx nachbearbeiten | neu |
 
+### Einfache Ansicht (M5a)
+
+| ID | QualCoder-Code | Fork | Art |
+| --- | --- | --- | --- |
+| `SIM-01` | `gui()` (`__main__.py:4375`), `MainWindow.init_ui` | `simple/__init__.py` (`Look`): Das Hauptfenster läuft immer mit, in der einfachen Ansicht unsichtbar (`WA_DontShowOnScreen`). Die Wahl steht als `look` in `~/.qualcoder/fork_layout.ini`, ohne Eintrag startet die einfache Ansicht | Haken |
+| `SIM-02`, `SIM-10` | `new_project`, `open_project`, `merge_projects.MergeProjects` | `simple/library.py`: Bibliothek `~/QualCoder Library.qda`, Kopien in `backups/`, Projekt übernehmen ohne Rückfragen von QualCoder | neu |
+| `SIM-03` | `manage_files.py` (nur als Vorbild) | `simple/add.py` (Dateien, in einem Thread), `simple/web.py` (Links; einzige Stelle mit Netzzugriff) | neu |
+| `SIM-04`, `SIM-05`, `SIM-11` | `code_text.py`, `code_pdf.py`, `view_image.py` bleiben unbenutzt | `simple/reader.py`, `simple/viewers.py` | neu |
+| `SIM-06` | `code_cat`, `code_name` | `simple/board.py` | neu |
+| `SIM-07`, `SIM-08` | – | `simple/map.py`, `simple/details.py`; Tabellen `map_place`, `map_note` (Migration 2) | neu |
+
 ### Programm, Design, Betrieb
 
 | ID | QualCoder-Code | Fork | Art |
@@ -127,6 +138,8 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 | M2 | `code_pdf.py` | Import (Z. 55); Ende von `rebuild_marks` (Z. 2659); `maybe_tooltip` (Z. 2885); `view_menu` vor `menu.exec` (Z. 4545) | `relations.hooks.pdf_marks`, `pdf_tooltip`, `pdf_menu` |
 | M2 | `code_tree.py` | `delete_code` (Z. 905), `delete_category_branch` (Z. 1032), `merge_category` (Z. 1455), jeweils nach der Rückfrage von QualCoder | `relations.hooks.confirm_delete` |
 | M2 | `code_organiser.py` | `apply_model_changes` (Z. 1541) | `relations.hooks.confirm_organiser_delete` |
+| M5a | `__main__.py` | Import (Z. 116); Ende von `init_ui` (Z. 1039) | `simple.install` |
+| M5a | `__main__.py` | `gui()`, vor und nach `MainWindow(qual_app)` (Z. 4472, 4474) | `simple.choose`, `simple.start` |
 
 ### Tastenkürzel des Forks
 
@@ -134,6 +147,16 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 | --- | --- |
 | Strg+Umschalt+R | Relation codieren (markierte Stelle in Text oder PDF) |
 | Strg+Umschalt+A | Markierte Stelle zu „Relation in Arbeit“ |
+
+Nur im Fenster der einfachen Ansicht:
+
+| Taste (Mac: Cmd statt Strg) | Wirkung |
+| --- | --- |
+| Strg+1, Strg+2, Strg+3 | Bibliothek, Themen, Karte |
+| Strg+N, Strg+O, Strg+L | Neue Notiz, Dateien hinzufügen, Link hinzufügen |
+| Strg+V | Zwischenablage in die Bibliothek (in einem Textfeld: normal einfügen) |
+| Strg+F | Suchen |
+| Strg+Eingabe | Notiz fertig |
 
 ## 5. Upstream-Merge
 
@@ -158,5 +181,8 @@ Art: **neu** = nur neue Module, **Haken** = einzeiliger Aufruf in Upstream-Code,
 - **Fork-Texte** stehen in einem eigenen gettext-Katalog (`src/qualcoder/i18n/fork/de.po`, Domäne `qualcoder_fork`), werden mit `tr()` aus `fork_i18n.py` übersetzt und mit `tools/build_fork_i18n.py` erzeugt. Die Sprache ist modulweiter Zustand und wird beim Aufbau des Hauptfensters (`views.install`) und beim Öffnen eines Projekts aus den Einstellungen gesetzt.
 - **Vanilla-Prüfung:** `tools/check_vanilla_compat.py` öffnet ein Fork-Projekt mit dem unveränderten Upstream-Stand (git worktree, Standard `8570cbe`) und prüft danach im Fork die Ebene 2. Nach jedem Upstream-Merge mit `--base <neuer Stand>` laufen lassen; in CI läuft sie mit.
 - **Ansichten der Ebene 2 aktualisieren:** Nach jeder Änderung ruft eine Ansicht `RelationViews.changed()`; das lädt Baum, Steckbrief, Übersicht, offene Karten und Markierungen neu. Änderungen aus QualCoder kommen über `app.project_events`. Ohne Hauptfenster (Tests von QualCoder) tun alle Haken nichts.
+- **Einfache Ansicht und Daten:** SQL steht nur in `simple/store.py`, Relationen laufen über `RelationsModel`. Nach jedem Schreiben ruft eine Ansicht `SimpleWindow.changed([Tabellen])`; das meldet die Änderung auch der vollen Ansicht. Dialoge der Ebene 2 nehmen `RelationViews.front` als Elternfenster, weil das Hauptfenster unsichtbar sein kann.
+- **Positionen:** In Texten zählen Positionen wie in `QTextDocument` (UTF-16, ein Emoji zählt doppelt), in PDFs Zeichen des gespeicherten Textes. `simple/store.py` hat dafür `qt_length` und `from_qt`.
+- **Links:** Das Programm meldet sich mit seinem Namen. Manche Websites, etwa Wikipedia, lehnen das ab; dann rät die Meldung, die Seite als PDF zu sichern. Nicht als Browser ausgeben.
 - **Tabellen mit vielen Zeilen:** Nie `ResizeToContents` als Modus einer Spalte setzen. Qt misst dann bei jeder gesetzten Zelle alle Zeilen (2.000 Relationen: 173 Sekunden). Stattdessen nach dem Füllen einmal `resizeColumnToContents`.
 - **Zeiten mit 200 Quellen, 20.000 Segmenten, 2.000 Relationen** (`NFR-03`, Apple Silicon, 7.12.2026): Übersicht öffnen 0,4 s, Steckbrief eines Codes 0,1 s, einer großen Kategorie 0,5 s, alles neu laden 0,9 s. Netzwerk: Umgebung eines Codes 0,1 s, 200 Wege mit 112 Relationen 0,8 s; Bericht über alle Relationen 0,3 s.
