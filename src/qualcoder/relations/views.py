@@ -26,18 +26,22 @@ find it. The views ask it for the model and tell it about changes; it knows the 
 
 import builtins
 import logging
+import re
 from pathlib import Path
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 from PyQt6.QtCore import Qt
 
+from ..design import style
 from ..design import widgets as w
+from ..design.icons import icon
 from ..fork_i18n import set_language, tr
-from . import schema
+from . import report, schema
 from .model import RelationsError, RelationsModel
 from .ui_card import RelationCard
 from .ui_common import Item, Question, ask, inform, tree_item
 from .ui_evidence import CodeRelationDialog, PdfEvidence, TextEvidence, hide_old_links
+from .ui_network import NetworkView
 from .ui_overview import Overview
 from .ui_profile import Profile
 from .ui_tray import Tray
@@ -98,6 +102,8 @@ class RelationViews(QtCore.QObject):
             'profile': self._dock('fork_code_profile', tr("Code profile"), self.profile, sides.RightDockWidgetArea),
             'tray': self._dock('fork_relation_tray', tr("Relation in progress"), self.tray, sides.RightDockWidgetArea)}
         self._default_layout = window.saveState()
+        self.network = NetworkView(self)
+        self._add_network_tab()
         self._actions: list[QtGui.QAction] = []
         self._build_menu()
         self.app.project_events.project_data_changed.connect(self._project_data_changed)
@@ -153,6 +159,8 @@ class RelationViews(QtCore.QObject):
         overview = self._live_overview()
         if overview is not None:
             overview.refresh()
+        if self.network.isVisible():  # otherwise the tab does it when it is shown
+            self.network.refresh()
 
     def _project_data_changed(self, tables, source) -> None:
         if source is not self and WATCHED_TABLES.intersection(tables or ()):
@@ -162,7 +170,7 @@ class RelationViews(QtCore.QObject):
         """The settings dialog sets a new stylesheet on the window when the font size changes."""
 
         if event.type() == QtCore.QEvent.Type.StyleChange:
-            for pane in [self.tree, self.profile, self.tray, *self.cards, self._live_overview()]:
+            for pane in [self.tree, self.profile, self.tray, *self.cards, self._live_overview(), self.network]:
                 if pane is not None and pane.base_size != self.base_size:
                     pane.set_base_size(self.base_size)
         return False
@@ -176,6 +184,33 @@ class RelationViews(QtCore.QObject):
         self.window.addDockWidget(side, dock)
         dock.visibilityChanged.connect(lambda visible: visible and self.is_open and pane.refresh())
         return dock
+
+    def _add_network_tab(self) -> None:
+        """The network is a main tab of its own, after the reports (UI-06). It is there while a project is open."""
+
+        window, tabs, title = self.window, self.window.ui.tabWidget, tr("Network")
+        try:
+            image = icon('network', style.current_theme(), self.app.highlight_color())
+        except Exception as err:  # as in QualCoder: without the icon font the tab has no icon
+            logger.warning(str(err))
+            image = QtGui.QIcon()
+        index = tabs.insertTab(tabs.indexOf(window.ui.tab_reports) + 1, self.network, image, title)
+        rail = getattr(window, 'main_tab_rail', None)
+        if rail is not None and rail.enabled:  # icons only: the rail keeps the titles of the tabs it knows
+            rail.original_texts[self.network], rail.original_tooltips[self.network] = title, ""
+            tabs.setTabText(index, "")
+            tabs.setTabToolTip(index, title)
+            if hasattr(tabs.tabBar(), 'setAccessibleTabName'):
+                tabs.tabBar().setAccessibleTabName(index, title)
+        tabs.currentChanged.connect(lambda: self.is_open and tabs.currentWidget() is self.network
+                                    and self.network.refresh())
+        self._show_network_tab(False)
+
+    def _show_network_tab(self, visible: bool) -> None:
+        tabs = self.window.ui.tabWidget
+        if not visible and tabs.currentWidget() is self.network:
+            tabs.setCurrentWidget(self.window.ui.tab_action_log)
+        tabs.setTabVisible(tabs.indexOf(self.network), visible)
 
     def _build_menu(self) -> None:
         bar = self.window.ui.menubar
@@ -198,6 +233,7 @@ class RelationViews(QtCore.QObject):
         add(tr("Templates for relation types …"), self.tree.add_templates)
         menu.addSeparator()
         add(tr("Overview of relations"), self.show_overview)
+        add(tr("Network of relations"), self.show_network)
         menu.addSeparator()
         for dock in self.docks.values():
             action = dock.toggleViewAction()
@@ -224,6 +260,7 @@ class RelationViews(QtCore.QObject):
         if not schema.tables_exist(self.app.conn):
             return
         self.is_open = True
+        self._show_network_tab(True)
         for action in self._actions:
             action.setEnabled(True)
         state = self._settings().value("docks")
@@ -247,6 +284,8 @@ class RelationViews(QtCore.QObject):
         self._refresh_timer.stop()
         self.profile.show_item(None)
         self.tree.refresh()
+        self.network.clear()
+        self._show_network_tab(False)
         self._show_docks(False)
         for action in self._actions:
             action.setEnabled(False)
@@ -276,6 +315,7 @@ class RelationViews(QtCore.QObject):
             return
         first = menu.actions()[0] if menu.actions() else None
         for text, function in ((tr("Code profile"), lambda: self.show_profile(item)),
+                               (tr("Show in the network"), lambda: self.show_network(item)),
                                (tr("New relation with this member …"), lambda: self.open_relation(None, items=[item])),
                                (tr("Add to relation in progress"), lambda: self.collect([item]))):
             action = QtGui.QAction(text, menu)
@@ -311,6 +351,13 @@ class RelationViews(QtCore.QObject):
             self.overview = overview
             overview.destroyed.connect(lambda: self._overview_gone(overview))
 
+    def show_network(self, start: Item | None = None) -> None:
+        """Show the network, from a code or category when one is given (REL-22)."""
+
+        self.window.ui.tabWidget.setCurrentWidget(self.network)
+        if start is not None:
+            self.network.start_from(start)
+
     def _overview_gone(self, overview) -> None:
         if self.overview is overview:
             self.overview = None
@@ -322,6 +369,36 @@ class RelationViews(QtCore.QObject):
         if self.overview is None or layout is None or layout.indexOf(self.overview) < 0:
             self.overview = None
         return self.overview
+
+    def export_report(self, relids: list[int], name: str, parent=None) -> None:
+        """Ask for a file and write a report of these relations (REL-24).
+        Args:
+            name: what the report is about, e.g. the name of a type; part of title and file name
+        """
+
+        parent, word, page = parent or self.window, tr("Word document") + " (*.docx)", tr("Web page") + " (*.html)"
+        file_name = re.sub(r'[\\/:*?"<>|\s]+', "_", f"{self.project_name}_{name}")[:100].strip("_.") + ".docx"
+        path, chosen = QtWidgets.QFileDialog.getSaveFileName(parent, tr("Save report"),
+                                                             str(self.export_folder / file_name), f"{word};;{page}")
+        if not path:
+            return
+        if Path(path).suffix.lower() not in (".docx", ".html", ".htm"):
+            path += ".html" if chosen == page else ".docx"
+        QtWidgets.QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)  # finding the pages reads the PDFs
+        try:
+            model = self.model
+            blocks = report.report(model, relids, f"{self.project_name}: {name}",
+                                   report.Pages(model, self.app.project_path))
+            report.write(blocks, path)
+            error = None
+        except OSError as err:  # e.g. the file is open in Word
+            error = str(err)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+        if error is not None:
+            inform(parent, tr("The file could not be written"), error)
+            return
+        self.log(tr("Report saved: ") + path)
 
     def new_type(self, parent, name: str = "") -> int | None:
         """Create a type from anywhere, also while coding (REL-05)."""

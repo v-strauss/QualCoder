@@ -19,7 +19,8 @@ https://github.com/v-strauss/QualCoder
 https://github.com/ccbogel/QualCoder
 """
 
-"""Relation overview (REL-20): table of all relations with filters, and its export to xlsx."""
+"""Relation overview (REL-20): table of all relations with filters, its export to xlsx
+and the report of what it shows (REL-24)."""
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -34,11 +35,15 @@ from .model import RelationsModel, RelationSummary
 from .ui_common import (
     Item,
     SearchPopup,
+    fill_box,
+    filter_box,
     inform,
     item_entries,
     item_kind,
     passage_text,
+    status_box,
     status_choices,
+    status_filter,
 )
 
 
@@ -120,23 +125,18 @@ class Overview(w.Pane):
         self.views = views
         self.item: Item | None = None
         self.relations: list[RelationSummary] = []
-        self.type, self.status, self.source = w.ComboBox(), w.ComboBox(), w.ComboBox()
-        for box, name in ((self.type, tr("Type")), (self.status, tr("Status")), (self.source, tr("Source of evidence"))):
-            box.setAccessibleName(name)
-            box.setToolTip(name)
-            box.setSizeAdjustPolicy(box.SizeAdjustPolicy.AdjustToContents)
-            box.setMaximumWidth(220)
-            box.activated.connect(self.fill)
-        self.status.addItem(tr("Every status"), None)
-        for value, text in status_choices():
-            self.status.addItem(text, value)
-        self.status.addItem(tr("Incomplete"), 'incomplete')
+        self.type = filter_box(tr("Type"), self.fill)
+        self.status = status_box(self.fill)
+        self.source = filter_box(tr("Source of evidence"), self.fill)
         self.member = w.Button(tr("Every member"), 'secondary')
         self.member.clicked.connect(self._choose_member)
         self.reset = w.Button(tr("Clear filters"), 'quiet')
         self.reset.clicked.connect(self.clear_filters)
         export = w.Button(tr("Export to Excel …"), 'secondary', 'export')
         export.clicked.connect(self.export)
+        report = w.Button(tr("Report …"), 'secondary', 'text')
+        report.setToolTip(tr("The relations shown here with all their evidence, as a Word document or web page"))
+        report.clicked.connect(self.save_report)
         self.count = w.label("", 'hint')
         columns = [tr("Relation"), tr("Type"), tr("Members"), tr("Status"), tr("Weight"), tr("Evidence"), tr("Sources")]
         self.table = QtWidgets.QTableWidget(0, len(columns))
@@ -159,7 +159,7 @@ class Overview(w.Pane):
         self.table.setSortingEnabled(True)
         header.setSortIndicator(0, Qt.SortOrder.AscendingOrder)
         self.setLayout(w.vbox(
-            w.hbox(w.vbox(w.label(tr("Relations"), 'title'), self.count, spacing=t.SPACE_XS), None, export),
+            w.hbox(w.vbox(w.label(tr("Relations"), 'title'), self.count, spacing=t.SPACE_XS), None, report, export),
             w.hbox(self.type, self.member, self.status, self.source, self.reset, None),
             self.table, spacing=t.SPACE_L, margin=t.SPACE_L))
         self.refresh()
@@ -170,26 +170,16 @@ class Overview(w.Pane):
         model = self.views.model
         if model is None:
             return
-        self._fill_box(self.type, tr("Every type"), [(r.rtid, r.name) for r in model.list_types()])
-        self._fill_box(self.source, tr("Every source"), model.evidence_sources())
+        fill_box(self.type, tr("Every type"), [(r.rtid, r.name) for r in model.list_types()])
+        fill_box(self.source, tr("Every source"), model.evidence_sources())
         if self.item and not model.item_exists(*self.item):
             self.item = None
         self.fill()
 
-    @staticmethod
-    def _fill_box(box: w.ComboBox, every: str, entries: list[tuple[int, str]]) -> None:
-        current = box.currentData()
-        box.clear()
-        box.addItem(every, None)
-        for value, text in entries:
-            box.addItem(text, value)
-        box.setCurrentIndex(max(0, box.findData(current)) if current is not None else 0)
-
     def fill(self) -> None:
-        model, status = self.views.model, self.status.currentData()
-        self.relations = model.list_relations(
-            rtid=self.type.currentData(), status=None if status == 'incomplete' else status, item=self.item,
-            evidence_fid=self.source.currentData(), incomplete=True if status == 'incomplete' else None)
+        model = self.views.model
+        self.relations = model.list_relations(rtid=self.type.currentData(), item=self.item,
+                                              evidence_fid=self.source.currentData(), **status_filter(self.status))
         info = model.item_info(*self.item) if self.item else None
         self.member.setText(self.fontMetrics().elidedText(info.name, Qt.TextElideMode.ElideRight, 200) if info
                             else tr("Every member"))
@@ -259,6 +249,12 @@ class Overview(w.Pane):
             self._open(self.table.currentRow())
             return True
         return False
+
+    def save_report(self) -> None:
+        """Report of what the filters show (REL-24)."""
+
+        name = self.type.currentText() if self.type.currentData() else tr("Relations")
+        self.views.export_report([r.relid for r in self.relations], name, self)
 
     def export(self) -> None:
         """Export what the filters show, in the order of the table."""

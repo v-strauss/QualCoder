@@ -30,23 +30,35 @@ SHOWN_EVIDENCE = 3  # per relation, the rest comes with a click
 
 
 class Profile(w.Pane):
+    """Shows an item with its relations, or relations with their members and evidence."""
+
     def __init__(self, views):
         super().__init__(base_size=views.base_size)
         self.views = views
         self.item: Item | None = None
+        self.relids: list[int] = []
         self._all_evidence: set[int] = set()  # relations shown with all their evidence
         self.setLayout(w.vbox())
         self.setMinimumWidth(260)
         self.refresh()
 
     def show_item(self, item: Item | None) -> None:
-        self.item, self._all_evidence = item, set()
+        self.item, self.relids, self._all_evidence = item, [], set()
+        self.refresh()
+
+    def show_relations(self, relids: list[int]) -> None:
+        """Evidence of one relation or of all relations on a way through the network (REL-22)."""
+
+        self.item, self.relids, self._all_evidence = None, list(relids), set()
         self.refresh()
 
     def refresh(self) -> None:
         model = self.views.model
         info = model.item_info(*self.item) if model and self.item else None
-        if info is None:
+        self.relids = [relid for relid in self.relids if model and model.item_exists('relation', relid)]
+        if self.relids:
+            content = w.scroll(w.holder(self._relations()))
+        elif info is None:
             self.item = None
             content = w.EmptyState('profile', tr("Code profile"), tr("Right-click a code or category in the code tree "
                                                                      "to see its relations here."))
@@ -60,12 +72,39 @@ class Profile(w.Pane):
             old.widget().hide()
             old.widget().deleteLater()
         self.layout().addWidget(content)
-        if position and info is not None:
+        if position and hasattr(content, 'verticalScrollBar'):
             content.widget().adjustSize()
             content.verticalScrollBar().setValue(position)
 
+    def _relations(self):
+        """Members by role, then the evidence."""
+
+        model = self.views.model
+        layout = w.vbox(spacing=t.SPACE_XL - 4, margin=t.SPACE_L)
+        for relid in self.relids:
+            relation = model.get_relation(relid)
+            rel_type = model.get_type(relation.rtid)
+            block = self._relation(relid, [])
+            members = w.vbox(spacing=t.SPACE_S)
+            for role in rel_type.roles:
+                names = [model.item_info(m.item_type, m.item_id).name for m in relation.members
+                         if m.roleid == role.roleid]
+                if names:
+                    members.addLayout(w.vbox(w.label(role.name, 'hint'), w.label(", ".join(names), wrap=True),
+                                             spacing=2))
+            block.insertLayout(1, members)
+            if not relation.evidence:
+                block.addWidget(w.label(tr("No evidence yet."), 'hint', wrap=True))
+            layout.addLayout(w.vbox(w.section(rel_type.name), block, spacing=t.SPACE_M))
+        layout.addStretch(1)
+        return layout
+
     def _content(self, info):
         model = self.views.model
+        if info.item_type == 'passage':
+            passage = quote(model, model.get_passage(info.item_id), None)
+            passage.clicked.connect(lambda: self.views.go_to(info.item_id))
+            return self._with_relations(w.vbox(passage, spacing=t.SPACE_XL - 4, margin=t.SPACE_L))
         segments, sources = model.coding_counts(*self.item)
         mark = w.ColorDot(info.color) if info.item_type == 'code' else w.IconLabel('category', size=20)
         name = w.label(info.name, 'title', wrap=True)
@@ -74,7 +113,10 @@ class Profile(w.Pane):
         counts = tr("%(segments)d segments in %(sources)d sources") % {'segments': segments, 'sources': sources}
         layout = w.vbox(w.vbox(head, w.label(counts, 'hint'), spacing=t.SPACE_XS), spacing=t.SPACE_XL - 4,
                         margin=t.SPACE_L)
-        found = model.relations_for_item(*self.item)
+        return self._with_relations(layout)
+
+    def _with_relations(self, layout):
+        found = self.views.model.relations_for_item(*self.item)
         if not found:
             new = w.Button(tr("New relation"), 'secondary', 'add')
             new.clicked.connect(lambda: self.views.open_relation(None, items=[self.item]))
@@ -111,6 +153,8 @@ class Profile(w.Pane):
         roles = list(dict.fromkeys(e.role_name for e in entries))
         via = [e for e in entries if (e.via, e.via_id) != self.item]
         facts = [", ".join(roles), dict(status_choices())[relation.status]]
+        if not roles:
+            facts.pop(0)
         if via and len(via) == len(entries):
             facts.insert(1, item_kind(via[0].via))
         if relation.incomplete:

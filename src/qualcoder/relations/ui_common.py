@@ -196,6 +196,42 @@ def inform(parent, title: str, text: str) -> None:
     Question(parent, title, text, [(None, tr("OK"), 'primary')]).exec()
 
 
+# ---- filters (REL-20, REL-22) ----------------------------------------------------------------
+
+def filter_box(name: str, changed) -> w.ComboBox:
+    box = w.ComboBox()
+    box.setAccessibleName(name)
+    box.setToolTip(name)
+    box.setSizeAdjustPolicy(box.SizeAdjustPolicy.AdjustToContents)
+    box.setMaximumWidth(220)
+    box.activated.connect(lambda: changed())
+    return box
+
+
+def status_box(changed) -> w.ComboBox:
+    box = filter_box(tr("Status"), changed)
+    fill_box(box, tr("Every status"), [*status_choices(), ('incomplete', tr("Incomplete"))])
+    return box
+
+
+def status_filter(box: w.ComboBox) -> dict:
+    """Arguments for RelationsModel.list_relations()."""
+
+    status = box.currentData()
+    return {'incomplete': True} if status == 'incomplete' else {'status': status}
+
+
+def fill_box(box: w.ComboBox, every: str, entries: list[tuple[object, str]]) -> None:
+    """Fill a filter anew and keep what is chosen."""
+
+    current = box.currentData()
+    box.clear()
+    box.addItem(every, None)
+    for value, text in entries:
+        box.addItem(text, value)
+    box.setCurrentIndex(max(0, box.findData(current)) if current is not None else 0)
+
+
 # ---- search (UI-02, REL-05) ----------------------------------------------------------------
 
 @dataclass(frozen=True)

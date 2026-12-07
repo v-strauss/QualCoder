@@ -362,6 +362,7 @@ Zuerst kommt das Datenmodell für Ebene 2, dann die Kernoberfläche, danach die 
    - Fertig, wenn: eine Webseite per URL als Text und PDF importiert und codiert werden kann, gif/tif/webp/svg sich codieren lassen und ein f4-Transkript mit Zeitmarken synchron zum Medium läuft.
 6. **M5 Ebene 2 vollständig**
    - Inhalt: Relation codieren in Bild und Audio/Video, `REL-22` bis `REL-24`, `RFI-05`, `UI-06`, `UI-07`, `KON-03` bis `KON-06`, `DES-08`, `APP-05`, `APP-06`.
+   - In mehreren PRs, weil der Umfang groß ist: zuerst `REL-22` bis `REL-24` und `UI-06` (Netzwerk, Abfragen, Bericht), danach der Rest.
    - Fertig, wenn: Belege in allen vier Medientypen funktionieren, die Netzwerkansicht n:m-Relationen als eigene Knoten zeigt und der Bericht pro Relationstyp als docx exportiert.
 7. **M6 Quellen, erweitert**
    - Inhalt: `QUE-11`, `QUE-13`, `QUE-15` bis `QUE-18`, `DES-09`, `DES-10`.

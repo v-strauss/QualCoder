@@ -41,6 +41,8 @@ ICONS = {
     'audio': 'mdi6.waveform', 'video': 'mdi6.video-outline',
     'info': 'mdi6.information-outline', 'warning': 'mdi6.alert-outline', 'danger': 'mdi6.alert-circle-outline',
     'success': 'mdi6.check-circle-outline', 'direction': 'mdi6.arrow-right',
+    'network': 'mdi6.graph-outline', 'zoom_in': 'mdi6.magnify-plus-outline', 'zoom_out': 'mdi6.magnify-minus-outline',
+    'zoom_fit': 'mdi6.fit-to-page-outline',
     'light': 'mdi6.white-balance-sunny', 'dark': 'mdi6.weather-night', 'system': 'mdi6.theme-light-dark',
 }
 

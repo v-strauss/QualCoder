@@ -7,7 +7,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: relations/ui_tree.py:277
+#: relations/ui_tree.py:284
 msgid ""
 "%(count)d relations move from “%(old)s” to “%(new)s”, then “%(old)s” is "
 "deleted. Roles with the same name are joined, others are added to “%(new)s”."
@@ -17,27 +17,39 @@ msgstr ""
 "„%(old)s“ gelöscht. Rollen mit gleichem Namen werden verbunden, andere "
 "kommen zu „%(new)s“ hinzu. Das lässt sich nicht rückgängig machen."
 
-#: relations/ui_profile.py:74
+#: relations/ui_profile.py:113
 msgid "%(segments)d segments in %(sources)d sources"
 msgstr "Segmente: %(segments)d, Quellen: %(sources)d"
 
-#: relations/ui_overview.py:199
+#: relations/ui_overview.py:189
 msgid "%(shown)d of %(total)d relations"
 msgstr "%(shown)d von %(total)d Relationen"
 
-#: relations/ui_overview.py:198
+#: relations/ui_network.py:559
+msgid ""
+"%(shown)d relations fit the filters, at most %(most)d can be shown. Choose a"
+" type, or a code or category to start from."
+msgstr ""
+"Zu den Filtern passen %(shown)d Relationen, höchstens %(most)d lassen sich "
+"zeigen. Wähle einen Typ oder einen Code oder eine Kategorie als Anfang."
+
+#: relations/ui_network.py:553 relations/ui_overview.py:188
 msgid "%d relations"
 msgstr "Relationen: %d"
 
-#: relations/model.py:631
+#: relations/ui_network.py:421
+msgid "1 step"
+msgstr "1 Schritt"
+
+#: relations/model.py:641
 msgid "A relation cannot be a member of itself."
 msgstr "Eine Relation kann nicht Beteiligte ihrer selbst sein."
 
-#: relations/model.py:271 relations/model.py:345
+#: relations/model.py:281 relations/model.py:355
 msgid "A relation type needs a name."
 msgstr "Ein Relationstyp braucht einen Namen."
 
-#: relations/model.py:278 relations/ui_type.py:218
+#: relations/model.py:288 relations/ui_type.py:218
 msgid "A relation type needs at least one role."
 msgstr "Ein Relationstyp braucht mindestens eine Rolle."
 
@@ -49,15 +61,15 @@ msgstr ""
 "Ein Relationstyp sagt, wie Codes, Kategorien und Stellen zusammenhängen, z. "
 "B. „verursacht“."
 
-#: relations/model.py:286 relations/model.py:357
+#: relations/model.py:296 relations/model.py:367
 msgid "A relation type with this name exists already: "
 msgstr "Es gibt schon einen Relationstyp mit diesem Namen: "
 
-#: relations/model.py:448
+#: relations/model.py:458
 msgid "A relation with this origin exists already: "
 msgstr "Es gibt schon eine Relation mit dieser Herkunft: "
 
-#: relations/model.py:298 relations/model.py:969
+#: relations/model.py:308 relations/model.py:1003
 msgid "A role needs a name."
 msgstr "Eine Rolle braucht einen Namen."
 
@@ -81,13 +93,22 @@ msgstr "Segment „%s“ zur Relation in Arbeit hinzufügen"
 msgid "Add starter set"
 msgstr "Startset hinzufügen"
 
-#: relations/ui_evidence.py:103 relations/views.py:195 relations/views.py:280
+#: relations/ui_evidence.py:103 relations/views.py:230 relations/views.py:320
 msgid "Add to relation in progress"
 msgstr "Zur Relation in Arbeit hinzufügen"
 
 #: relations/ui_tray.py:40 design/widgets.py:528
 msgid "Add …"
 msgstr "Hinzufügen …"
+
+#: relations/ui_network.py:564
+msgid "Allow more steps, or choose another start or end."
+msgstr ""
+"Erlaube mehr Schritte oder wähle einen anderen Anfang oder ein anderes Ende."
+
+#: relations/ui_network.py:424
+msgid "Along the direction"
+msgstr "Nur in Richtung"
 
 #: relations/ui_common.py:144
 msgid "Area"
@@ -103,7 +124,7 @@ msgstr "Sicherung vor dem Datenbank-Update der Relationen: "
 
 #: relations/ui_card.py:181 relations/ui_common.py:190
 #: relations/ui_evidence.py:304 relations/ui_type.py:163
-#: relations/ui_type.py:258 relations/views.py:464
+#: relations/ui_type.py:258 relations/views.py:541
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -118,6 +139,10 @@ msgstr "Kausal"
 #: relations/templates.py:36
 msgid "Cause"
 msgstr "Ursache"
+
+#: relations/ui_network.py:566
+msgid "Change or clear the filters."
+msgstr "Ändere die Filter oder setze sie zurück."
 
 #: relations/ui_card.py:159
 msgid "Choose a type first, its roles then appear here."
@@ -139,11 +164,11 @@ msgstr "Typ wählen …"
 msgid "Clear"
 msgstr "Leeren"
 
-#: relations/ui_overview.py:136
+#: relations/ui_network.py:427 relations/ui_overview.py:133
 msgid "Clear filters"
 msgstr "Filter zurücksetzen"
 
-#: relations/ui_tree.py:241
+#: relations/ui_tree.py:248
 msgid "Close all"
 msgstr "Alle zuklappen"
 
@@ -151,7 +176,7 @@ msgstr "Alle zuklappen"
 msgid "Code"
 msgstr "Code"
 
-#: relations/ui_profile.py:51 relations/views.py:98 relations/views.py:278
+#: relations/ui_profile.py:63 relations/views.py:102 relations/views.py:317
 msgid "Code profile"
 msgstr "Code-Steckbrief"
 
@@ -163,7 +188,7 @@ msgstr "Relation codieren"
 msgid "Code relation with segment “%s” …"
 msgstr "Relation mit Segment „%s“ codieren …"
 
-#: relations/ui_evidence.py:102 relations/views.py:194
+#: relations/ui_evidence.py:102 relations/views.py:229
 msgid "Code relation …"
 msgstr "Relation codieren …"
 
@@ -179,7 +204,7 @@ msgstr "Codierter Bildausschnitt"
 msgid "Coded segment"
 msgstr "Codiertes Segment"
 
-#: relations/ui_overview.py:65 relations/ui_overview.py:77
+#: relations/ui_overview.py:70 relations/ui_overview.py:82
 msgid "Coder"
 msgstr "Codierer"
 
@@ -203,7 +228,8 @@ msgstr ""
 msgid "Colour"
 msgstr "Farbe"
 
-#: relations/ui_card.py:101 relations/ui_overview.py:76
+#: relations/report.py:151 relations/ui_card.py:101
+#: relations/ui_overview.py:81
 msgid "Comment"
 msgstr "Kommentar"
 
@@ -219,6 +245,14 @@ msgstr "Bedingung"
 msgid "Connect …"
 msgstr "Verbinden …"
 
+#: relations/ui_network.py:447
+msgid "Connections"
+msgstr "Verbindungen"
+
+#: relations/ui_network.py:551
+msgid "Connections: %d"
+msgstr "Verbindungen: %d"
+
 #: relations/templates.py:60
 msgid "Consequence"
 msgstr "Konsequenz"
@@ -231,7 +265,7 @@ msgstr "Kontext"
 msgid "Contrast and connection"
 msgstr "Gegensatz und Zusammenhang"
 
-#: relations/ui_overview.py:65 relations/ui_overview.py:77
+#: relations/ui_overview.py:70 relations/ui_overview.py:82
 msgid "Date"
 msgstr "Datum"
 
@@ -243,7 +277,7 @@ msgstr "Definition"
 msgid "Definition: when does this type apply?"
 msgstr "Definition: Wann trifft dieser Typ zu?"
 
-#: relations/ui_tree.py:263 relations/views.py:370
+#: relations/ui_tree.py:270 relations/views.py:447
 msgid "Delete"
 msgstr "Löschen"
 
@@ -251,23 +285,23 @@ msgstr "Löschen"
 msgid "Delete relation"
 msgstr "Relation löschen"
 
-#: relations/ui_tree.py:263
+#: relations/ui_tree.py:270
 msgid "Delete relation type?"
 msgstr "Relationstyp löschen?"
 
-#: relations/views.py:368
+#: relations/views.py:445
 msgid "Delete relation?"
 msgstr "Relation löschen?"
 
-#: relations/views.py:464
+#: relations/views.py:541
 msgid "Delete them too"
 msgstr "Auch löschen"
 
-#: relations/ui_tree.py:225
+#: relations/ui_tree.py:232
 msgid "Delete type …"
 msgstr "Typ löschen …"
 
-#: relations/ui_tree.py:219
+#: relations/ui_tree.py:221
 msgid "Delete …"
 msgstr "Löschen …"
 
@@ -291,7 +325,7 @@ msgstr "Verwerfen"
 msgid "Discard changes?"
 msgstr "Änderungen verwerfen?"
 
-#: relations/ui_tree.py:230
+#: relations/ui_tree.py:237
 msgid "Dissolve group"
 msgstr "Gruppe auflösen"
 
@@ -303,7 +337,7 @@ msgstr "Codes, Kategorien oder Segmente hierher ziehen"
 msgid "Edit relation type"
 msgstr "Relationstyp bearbeiten"
 
-#: relations/ui_tree.py:223
+#: relations/ui_tree.py:225
 msgid "Edit type …"
 msgstr "Typ bearbeiten …"
 
@@ -311,7 +345,7 @@ msgstr "Typ bearbeiten …"
 msgid "Effect"
 msgstr "Wirkung"
 
-#: relations/ui_overview.py:134 relations/ui_overview.py:195
+#: relations/ui_overview.py:131 relations/ui_overview.py:185
 msgid "Every member"
 msgstr "Alle Beteiligten"
 
@@ -319,22 +353,26 @@ msgstr "Alle Beteiligten"
 msgid "Every source"
 msgstr "Alle Quellen"
 
-#: relations/ui_overview.py:130
+#: relations/ui_common.py:213
 msgid "Every status"
 msgstr "Jeder Status"
 
-#: relations/ui_overview.py:173
+#: relations/ui_network.py:494 relations/ui_overview.py:173
 msgid "Every type"
 msgstr "Alle Typen"
 
-#: relations/ui_card.py:165 relations/ui_overview.py:75
-#: relations/ui_overview.py:141 relations/ui_overview.py:65
+#: relations/ui_card.py:165 relations/ui_overview.py:80
+#: relations/ui_overview.py:141 relations/ui_overview.py:70
 msgid "Evidence"
 msgstr "Belege"
 
 #: relations/exchange.py:426
 msgid "Evidence not found: "
 msgstr "Beleg nicht gefunden: "
+
+#: relations/report.py:116 relations/ui_network.py:142
+msgid "Evidence: %d"
+msgstr "Belege: %d"
 
 #: relations/templates.py:46
 msgid "Example"
@@ -344,17 +382,25 @@ msgstr "Beispiel"
 msgid "Exists already"
 msgstr "Gibt es schon"
 
-#: relations/ui_overview.py:268
+#: relations/ui_overview.py:264
 msgid "Export to Excel"
 msgstr "Nach Excel exportieren"
 
-#: relations/ui_overview.py:138
+#: relations/ui_overview.py:135
 msgid "Export to Excel …"
 msgstr "Nach Excel exportieren …"
 
-#: relations/ui_overview.py:76
+#: relations/ui_overview.py:81
 msgid "From"
 msgstr "Von"
+
+#: relations/ui_network.py:541
+msgid "From: %s"
+msgstr "Von: %s"
+
+#: relations/ui_network.py:538
+msgid "From: everywhere"
+msgstr "Von: überall"
 
 #: relations/templates.py:46
 msgid "General"
@@ -372,12 +418,12 @@ msgstr "Gruppe"
 msgid "Hypothesis"
 msgstr "Hypothese"
 
-#: relations/ui_overview.py:64 relations/ui_overview.py:70
-#: relations/ui_overview.py:76
+#: relations/ui_overview.py:69 relations/ui_overview.py:75
+#: relations/ui_overview.py:81
 msgid "ID"
 msgstr "ID"
 
-#: relations/views.py:461
+#: relations/views.py:538
 msgid ""
 "If you keep them, a relation whose role becomes empty is marked as "
 "incomplete."
@@ -385,8 +431,9 @@ msgstr ""
 "Wenn du sie behältst, wird eine Relation, der eine Pflichtrolle fehlt, als "
 "unvollständig markiert."
 
-#: relations/ui_overview.py:133 relations/ui_overview.py:64
-#: relations/ui_overview.py:209 relations/ui_profile.py:117
+#: relations/report.py:131 relations/ui_common.py:213
+#: relations/ui_network.py:144 relations/ui_overview.py:69
+#: relations/ui_overview.py:199 relations/ui_profile.py:161
 msgid "Incomplete"
 msgstr "Unvollständig"
 
@@ -406,15 +453,15 @@ msgstr "Beeinflusstes"
 msgid "Intervening condition"
 msgstr "Intervenierende Bedingung"
 
-#: relations/model.py:300 relations/model.py:410
+#: relations/model.py:310 relations/model.py:420
 msgid "Invalid number of members for role: "
 msgstr "Ungültige Anzahl von Beteiligten für die Rolle: "
 
-#: relations/model.py:682
+#: relations/model.py:692
 msgid "Invalid passage area."
 msgstr "Ungültiger Bereich der Fundstelle."
 
-#: relations/model.py:743 relations/model.py:675 relations/model.py:679
+#: relations/model.py:753 relations/model.py:685 relations/model.py:689
 msgid "Invalid passage position."
 msgstr "Ungültige Position der Fundstelle."
 
@@ -422,24 +469,32 @@ msgstr "Ungültige Position der Fundstelle."
 msgid "Inverse name"
 msgstr "Umkehrname"
 
-#: relations/views.py:465
+#: relations/views.py:542
 msgid "Keep them"
 msgstr "Behalten"
 
-#: relations/ui_overview.py:70
+#: relations/ui_overview.py:75
 msgid "Kind"
 msgstr "Art"
+
+#: relations/ui_network.py:432
+msgid "Larger"
+msgstr "Größer"
 
 #: relations/coded_links.py:120
 msgid "Links between coded segments (coded_links) taken over as relations: "
 msgstr ""
 "Als Relationen übernommene Verknüpfungen codierter Segmente (coded_links): "
 
+#: relations/ui_network.py:420
+msgid "Longest way; every relation is one step"
+msgstr "Längster Weg; jede Relation ist ein Schritt"
+
 #: relations/ui_type.py:88
 msgid "Maximum number"
 msgstr "Höchstzahl"
 
-#: relations/ui_overview.py:70
+#: relations/ui_overview.py:75
 msgid "Member"
 msgstr "Beteiligtes"
 
@@ -447,33 +502,33 @@ msgstr "Beteiligtes"
 msgid "Member not found: "
 msgstr "Beteiligter nicht gefunden: "
 
-#: relations/ui_overview.py:69 relations/ui_overview.py:141
-#: relations/ui_overview.py:64
+#: relations/ui_overview.py:74 relations/ui_overview.py:141
+#: relations/ui_overview.py:69
 msgid "Members"
 msgstr "Beteiligte"
 
-#: relations/ui_card.py:147 relations/ui_card.py:148
-#: relations/ui_overview.py:65
+#: relations/report.py:138 relations/ui_card.py:147 relations/ui_card.py:148
+#: relations/ui_overview.py:70
 msgid "Memo"
 msgstr "Memo"
 
-#: relations/ui_tree.py:279
+#: relations/ui_tree.py:286
 msgid "Merge"
 msgstr "Zusammenführen"
 
-#: relations/ui_tree.py:224
+#: relations/ui_tree.py:231
 msgid "Merge into another type …"
 msgstr "Mit anderem Typ zusammenführen …"
 
-#: relations/ui_tree.py:268
+#: relations/ui_tree.py:275
 msgid "Merge into …"
 msgstr "Zusammenführen mit …"
 
-#: relations/ui_tree.py:279
+#: relations/ui_tree.py:286
 msgid "Merge relation types?"
 msgstr "Relationstypen zusammenführen?"
 
-#: relations/model.py:388
+#: relations/model.py:398
 msgid "Merged from relation type:"
 msgstr "Zusammengeführt aus Relationstyp:"
 
@@ -485,7 +540,7 @@ msgstr "Mindestzahl"
 msgid "More"
 msgstr "Mehr"
 
-#: relations/ui_tree.py:284 relations/ui_type.py:156
+#: relations/ui_tree.py:291 relations/ui_type.py:156
 msgid "Name"
 msgstr "Name"
 
@@ -497,12 +552,21 @@ msgstr "Name der Rolle"
 msgid "Name, e.g. causes"
 msgstr "Name, z. B. verursacht"
 
+#: relations/ui_network.py:267 relations/ui_network.py:461
+#: relations/views.py:191
+msgid "Network"
+msgstr "Netzwerk"
+
+#: relations/views.py:236
+msgid "Network of relations"
+msgstr "Netzwerk der Relationen"
+
 #: relations/ui_card.py:137 relations/ui_card.py:143
-#: relations/ui_profile.py:79
+#: relations/ui_profile.py:121
 msgid "New relation"
 msgstr "Neue Relation"
 
-#: relations/ui_tree.py:221
+#: relations/ui_tree.py:223
 msgid "New relation of this type"
 msgstr "Neue Relation von diesem Typ"
 
@@ -510,7 +574,7 @@ msgstr "Neue Relation von diesem Typ"
 msgid "New relation type"
 msgstr "Neuer Relationstyp"
 
-#: relations/views.py:197
+#: relations/views.py:232
 msgid "New relation type …"
 msgstr "Neuer Relationstyp …"
 
@@ -518,11 +582,11 @@ msgstr "Neuer Relationstyp …"
 msgid "New relation types: "
 msgstr "Neue Relationstypen: "
 
-#: relations/views.py:279
+#: relations/ui_network.py:667 relations/views.py:319
 msgid "New relation with this member …"
 msgstr "Neue Relation damit …"
 
-#: relations/ui_evidence.py:304 relations/views.py:193
+#: relations/ui_evidence.py:304 relations/views.py:228
 msgid "New relation …"
 msgstr "Neue Relation …"
 
@@ -530,11 +594,11 @@ msgstr "Neue Relation …"
 msgid "New type"
 msgstr "Neuer Typ"
 
-#: relations/ui_tree.py:227
+#: relations/ui_tree.py:234
 msgid "New type in this group"
 msgstr "Neuer Typ in dieser Gruppe"
 
-#: relations/ui_tree.py:237
+#: relations/ui_tree.py:244
 msgid "New type …"
 msgstr "Neuer Typ …"
 
@@ -548,6 +612,14 @@ msgstr ""
 "Keine Sicherung möglich, das Datenbank-Update der Relationen wurde "
 "ausgelassen: "
 
+#: relations/ui_network.py:564
+msgid "No connection found"
+msgstr "Keine Verbindung gefunden"
+
+#: relations/report.py:140 relations/ui_profile.py:97
+msgid "No evidence yet."
+msgstr "Noch keine Belege."
+
 #: relations/ui_type.py:132
 msgid "No group"
 msgstr "Keine Gruppe"
@@ -556,13 +628,21 @@ msgstr "Keine Gruppe"
 msgid "No longer evidence for “%s”"
 msgstr "Kein Beleg mehr für „%s“"
 
-#: relations/views.py:393
+#: relations/views.py:470
 msgid "No passage selected"
 msgstr "Keine Stelle markiert"
+
+#: relations/ui_network.py:566
+msgid "No relation fits the filters"
+msgstr "Keine Relation passt zu den Filtern"
 
 #: relations/ui_tree.py:106
 msgid "No relation types yet"
 msgstr "Noch keine Relationstypen"
+
+#: relations/ui_network.py:562
+msgid "No relations yet"
+msgstr "Noch keine Relationen"
 
 #: relations/ui_card.py:297
 msgid "Not assigned yet"
@@ -572,15 +652,15 @@ msgstr "Noch nicht zugeordnet"
 msgid "Not found in this project:"
 msgstr "In diesem Projekt nicht gefunden:"
 
-#: relations/ui_profile.py:81
+#: relations/ui_profile.py:123
 msgid "Not part of any relation yet."
 msgstr "Noch in keiner Relation."
 
-#: relations/ui_tree.py:309 relations/views.py:403 relations/views.py:429
+#: relations/ui_tree.py:316 relations/views.py:480 relations/views.py:506
 msgid "Not possible"
 msgstr "Nicht möglich"
 
-#: relations/views.py:441
+#: relations/views.py:518
 msgid "Not possible yet"
 msgstr "Noch nicht möglich"
 
@@ -588,15 +668,23 @@ msgstr "Noch nicht möglich"
 msgid "OK"
 msgstr "OK"
 
-#: relations/ui_tree.py:218
+#: relations/ui_network.py:425
+msgid ""
+"Only ways from the first role of a relation to a later one, e.g. from cause "
+"to effect"
+msgstr ""
+"Nur Wege von der ersten Rolle einer Relation zu einer späteren, z. B. von "
+"der Ursache zur Wirkung"
+
+#: relations/ui_network.py:659 relations/ui_tree.py:218
 msgid "Open"
 msgstr "Öffnen"
 
-#: relations/ui_tree.py:240
+#: relations/ui_tree.py:247
 msgid "Open all"
 msgstr "Alle aufklappen"
 
-#: relations/ui_profile.py:109
+#: relations/ui_profile.py:151
 msgid "Open relation"
 msgstr "Relation öffnen"
 
@@ -604,9 +692,13 @@ msgstr "Relation öffnen"
 msgid "Open relation “%s”"
 msgstr "Relation „%s“ öffnen"
 
-#: relations/views.py:200
+#: relations/views.py:235
 msgid "Overview of relations"
 msgstr "Relationsübersicht"
+
+#: relations/report.py:145
+msgid "PDF page %d"
+msgstr "PDF-Seite %d"
 
 #: relations/templates.py:61
 msgid "Paradigm model"
@@ -616,7 +708,7 @@ msgstr "Paradigma-Modell"
 msgid "Part"
 msgstr "Teil"
 
-#: relations/model.py:276 relations/templates.py:34 relations/ui_type.py:185
+#: relations/model.py:286 relations/templates.py:34 relations/ui_type.py:185
 #: relations/ui_type.py:204
 msgid "Participants"
 msgstr "Beteiligte"
@@ -629,7 +721,7 @@ msgstr "Stelle"
 msgid "Passage, file missing: "
 msgstr "Fundstelle, Datei fehlt: "
 
-#: relations/views.py:442
+#: relations/views.py:519
 msgid "Passages in images, audio and video can be shown with a later version."
 msgstr ""
 "Stellen in Bildern, Audio und Video lassen sich erst mit einer späteren "
@@ -639,7 +731,7 @@ msgstr ""
 msgid "Phenomenon"
 msgstr "Phänomen"
 
-#: relations/ui_overview.py:70
+#: relations/ui_overview.py:75
 msgid "Place"
 msgstr "Ort"
 
@@ -652,16 +744,16 @@ msgid "Rejected"
 msgstr "Verworfen"
 
 #: relations/ui_card.py:137 relations/ui_common.py:49
-#: relations/ui_overview.py:141 relations/ui_overview.py:64
-#: relations/ui_overview.py:70 relations/ui_overview.py:76
+#: relations/ui_overview.py:141 relations/ui_overview.py:69
+#: relations/ui_overview.py:75 relations/ui_overview.py:81
 msgid "Relation"
 msgstr "Relation"
 
-#: relations/views.py:99
+#: relations/views.py:103
 msgid "Relation in progress"
 msgstr "Relation in Arbeit"
 
-#: relations/model.py:481 relations/model.py:613 relations/model.py:763
+#: relations/model.py:491 relations/model.py:623 relations/model.py:773
 msgid "Relation not found."
 msgstr "Relation nicht gefunden."
 
@@ -669,12 +761,13 @@ msgstr "Relation nicht gefunden."
 msgid "Relation type missing: "
 msgstr "Relationstyp fehlt: "
 
-#: relations/model.py:376 relations/model.py:440 relations/model.py:507
+#: relations/model.py:386 relations/model.py:450 relations/model.py:517
 msgid "Relation type not found."
 msgstr "Relationstyp nicht gefunden."
 
-#: relations/ui_overview.py:63 relations/ui_overview.py:266
-#: relations/ui_overview.py:162 relations/views.py:182 relations/views.py:97
+#: relations/ui_overview.py:68 relations/ui_overview.py:256
+#: relations/ui_overview.py:262 relations/ui_overview.py:162
+#: relations/views.py:217 relations/views.py:101
 msgid "Relations"
 msgstr "Relationen"
 
@@ -699,13 +792,17 @@ msgstr ""
 msgid "Relations database update: "
 msgstr "Datenbank-Update der Relationen: "
 
-#: relations/ui_overview.py:278
+#: relations/ui_overview.py:274
 msgid "Relations exported to: "
 msgstr "Relationen exportiert nach: "
 
 #: fork_migrations.py:147
 msgid "Relations update"
 msgstr "Relationen-Update"
+
+#: relations/report.py:116
+msgid "Relations: %d"
+msgstr "Relationen: %d"
 
 #: fork_migrations.py:175
 msgid "Relations: checking failed: "
@@ -731,26 +828,35 @@ msgstr "Beleg entfernen"
 msgid "Remove role"
 msgstr "Rolle entfernen"
 
-#: relations/ui_tree.py:284
+#: relations/ui_tree.py:291
 msgid "Rename group"
 msgstr "Gruppe umbenennen"
 
-#: relations/ui_tree.py:229
+#: relations/ui_tree.py:236
 msgid "Rename group …"
 msgstr "Gruppe umbenennen …"
 
-#: relations/ui_profile.py:51
+#: relations/views.py:401
+msgid "Report saved: "
+msgstr "Bericht gespeichert: "
+
+#: relations/ui_overview.py:137 relations/ui_tree.py:227
+#: relations/ui_tree.py:219
+msgid "Report …"
+msgstr "Bericht …"
+
+#: relations/ui_profile.py:63
 msgid ""
 "Right-click a code or category in the code tree to see its relations here."
 msgstr ""
 "Klicke im Codebaum mit der rechten Maustaste auf einen Code oder eine "
 "Kategorie, um hier die Relationen zu sehen."
 
-#: relations/ui_overview.py:70
+#: relations/ui_overview.py:75
 msgid "Role"
 msgstr "Rolle"
 
-#: relations/model.py:406
+#: relations/model.py:416
 msgid "Role not found."
 msgstr "Rolle nicht gefunden."
 
@@ -766,11 +872,19 @@ msgstr "Sichern"
 msgid "Save as evidence"
 msgstr "Als Beleg sichern"
 
+#: relations/views.py:381
+msgid "Save report"
+msgstr "Bericht speichern"
+
 #: relations/ui_card.py:428
 msgid "Save the relation?"
 msgstr "Relation sichern?"
 
-#: relations/ui_card.py:270 relations/ui_overview.py:242
+#: relations/ui_network.py:609
+msgid "Search codes and categories"
+msgstr "Codes und Kategorien suchen"
+
+#: relations/ui_card.py:270 relations/ui_overview.py:232
 #: relations/ui_tray.py:53
 msgid "Search codes, categories and segments"
 msgstr "Codes, Kategorien und Segmente suchen"
@@ -791,15 +905,27 @@ msgstr "Typ suchen"
 msgid "Section"
 msgstr "Ausschnitt"
 
-#: relations/views.py:394
+#: relations/views.py:471
 msgid "Select a passage in “Code text” or “Code PDF” first."
 msgstr "Markiere zuerst eine Stelle beim Codieren von Text oder PDF."
 
-#: relations/ui_profile.py:129
+#: relations/ui_profile.py:173
 msgid "Show all %d pieces of evidence"
 msgstr "Alle %d Belege zeigen"
 
-#: relations/ui_card.py:98
+#: relations/ui_network.py:664
+msgid "Show connections to here"
+msgstr "Verbindungen hierher zeigen"
+
+#: relations/ui_network.py:433
+msgid "Show everything"
+msgstr "Alles zeigen"
+
+#: relations/views.py:318
+msgid "Show in the network"
+msgstr "Im Netzwerk zeigen"
+
+#: relations/ui_card.py:98 relations/ui_network.py:661
 msgid "Show in the source"
 msgstr "In der Quelle zeigen"
 
@@ -807,30 +933,38 @@ msgstr "In der Quelle zeigen"
 msgid "Skipped because a linked segment no longer exists:"
 msgstr "Ausgelassen, weil ein verknüpftes Segment nicht mehr existiert:"
 
-#: relations/coded_links.py:64 relations/model.py:274
-#: relations/ui_overview.py:76 relations/ui_type.py:182
+#: relations/ui_network.py:431
+msgid "Smaller"
+msgstr "Kleiner"
+
+#: relations/coded_links.py:64 relations/model.py:284
+#: relations/ui_overview.py:81 relations/ui_type.py:182
 #: relations/ui_type.py:204
 msgid "Source"
 msgstr "Quelle"
 
-#: relations/views.py:448
+#: relations/views.py:525
 msgid "Source not shown"
 msgstr "Quelle nicht sichtbar"
 
-#: relations/ui_overview.py:124
+#: relations/ui_overview.py:130
 msgid "Source of evidence"
 msgstr "Quelle der Belege"
 
-#: relations/ui_overview.py:141 relations/ui_overview.py:65
+#: relations/ui_overview.py:141 relations/ui_overview.py:70
 msgid "Sources"
 msgstr "Quellen"
+
+#: relations/ui_network.py:663
+msgid "Start from here"
+msgstr "Von hier aus zeigen"
 
 #: relations/ui_type.py:244 relations/ui_type.py:250
 msgid "Starter set"
 msgstr "Startset"
 
-#: relations/ui_card.py:169 relations/ui_overview.py:141
-#: relations/ui_overview.py:64 relations/ui_overview.py:124
+#: relations/ui_card.py:169 relations/ui_common.py:212
+#: relations/ui_overview.py:141 relations/ui_overview.py:69
 msgid "Status"
 msgstr "Status"
 
@@ -859,7 +993,7 @@ msgstr "Gestützt"
 msgid "Taken over from QualCoder's links between coded segments."
 msgstr "Übernommen aus den Verknüpfungen codierter Segmente von QualCoder."
 
-#: relations/coded_links.py:64 relations/model.py:274 relations/ui_type.py:183
+#: relations/coded_links.py:64 relations/model.py:284 relations/ui_type.py:183
 #: relations/ui_type.py:204
 msgid "Target"
 msgstr "Ziel"
@@ -868,19 +1002,19 @@ msgstr "Ziel"
 msgid "Templates for relation types"
 msgstr "Vorlagen für Relationstypen"
 
-#: relations/views.py:198
+#: relations/views.py:233
 msgid "Templates for relation types …"
 msgstr "Vorlagen für Relationstypen …"
 
-#: relations/ui_tree.py:238
+#: relations/ui_tree.py:245
 msgid "Templates …"
 msgstr "Vorlagen …"
 
-#: relations/ui_overview.py:76
+#: relations/ui_overview.py:81
 msgid "Text"
 msgstr "Text"
 
-#: relations/model.py:740
+#: relations/model.py:750
 msgid "Text passage not found."
 msgstr "Textfundstelle nicht gefunden."
 
@@ -896,9 +1030,13 @@ msgstr "Die Änderungen an dieser Relation sind nicht gesichert."
 msgid "The example shows what is meant in general."
 msgstr "Das Beispiel zeigt, was allgemein gemeint ist."
 
-#: relations/ui_overview.py:276
+#: relations/ui_overview.py:272 relations/views.py:399
 msgid "The file could not be written"
 msgstr "Die Datei konnte nicht geschrieben werden"
+
+#: relations/ui_network.py:551
+msgid "The first %d connections"
+msgstr "Die ersten %d Verbindungen"
 
 #: relations/templates.py:41
 msgid "The influence makes something stronger that exists anyway."
@@ -908,9 +1046,14 @@ msgstr "Der Einfluss macht etwas stärker, das es auch ohne ihn gibt."
 msgid "The influence makes something weaker that exists anyway."
 msgstr "Der Einfluss macht etwas schwächer, das es auch ohne ihn gibt."
 
-#: relations/model.py:713 relations/model.py:629
+#: relations/model.py:723 relations/model.py:639
 msgid "The item does not exist: "
 msgstr "Das Element existiert nicht: "
+
+#: relations/ui_network.py:562
+msgid "The network shows how your relations connect codes and categories."
+msgstr ""
+"Das Netzwerk zeigt, wie deine Relationen Codes und Kategorien verbinden."
 
 #: relations/templates.py:49
 msgid "The participants cannot all be true at the same time."
@@ -920,7 +1063,7 @@ msgstr "Die Beteiligten können nicht alle zugleich zutreffen."
 msgid "The parts together make up the whole."
 msgstr "Die Teile ergeben zusammen das Ganze."
 
-#: relations/model.py:765
+#: relations/model.py:775
 msgid "The passage does not exist: "
 msgstr "Die Fundstelle existiert nicht: "
 
@@ -934,7 +1077,7 @@ msgstr ""
 msgid "The relation could not be saved"
 msgstr "Die Relation konnte nicht gesichert werden"
 
-#: relations/model.py:363
+#: relations/model.py:373
 msgid "The relation type is still used by relations."
 msgstr "Der Relationstyp wird noch von Relationen verwendet."
 
@@ -946,29 +1089,37 @@ msgstr "Die Relationsdatei kann nicht gelesen werden: "
 msgid "The relations file was written by a newer version of the program."
 msgstr "Die Relationsdatei stammt von einer neueren Programmversion."
 
-#: relations/model.py:617
+#: relations/ui_overview.py:138
+msgid ""
+"The relations shown here with all their evidence, as a Word document or web "
+"page"
+msgstr ""
+"Die hier gezeigten Relationen mit allen Belegen, als Word-Dokument oder "
+"Webseite"
+
+#: relations/model.py:627
 msgid "The role does not belong to the relation's type: "
 msgstr "Die Rolle gehört nicht zum Typ der Relation: "
 
-#: relations/model.py:640
+#: relations/model.py:650
 msgid "The role is full: "
 msgstr "Die Rolle ist voll: "
 
-#: relations/model.py:423
+#: relations/model.py:433
 msgid "The role still has members."
 msgstr "Die Rolle hat noch Beteiligte."
 
-#: relations/model.py:672
+#: relations/model.py:682
 msgid "The source does not exist: "
 msgstr "Die Quelle existiert nicht: "
 
-#: relations/views.py:449
+#: relations/views.py:526
 msgid "The source is not in the file list. A file filter may hide it."
 msgstr ""
 "Die Quelle steht nicht in der Dateiliste. Vielleicht blendet ein Dateifilter"
 " sie aus."
 
-#: relations/model.py:459 relations/ui_card.py:391
+#: relations/model.py:469 relations/ui_card.py:391
 msgid "The weight must lie between -1 and +1."
 msgstr "Das Gewicht muss zwischen -1 und +1 liegen."
 
@@ -976,7 +1127,7 @@ msgstr "Das Gewicht muss zwischen -1 und +1 liegen."
 msgid "There is a connection, its kind is still open."
 msgstr "Es gibt einen Zusammenhang, seine Art ist noch offen."
 
-#: relations/views.py:461
+#: relations/views.py:538
 msgid "These relations lose members:"
 msgstr "Diese Relationen verlieren Beteiligte:"
 
@@ -992,11 +1143,11 @@ msgstr ""
 "Dieses Projekt wurde mit einer neueren Programmversion gespeichert; seine "
 "Relationen bleiben unverändert."
 
-#: relations/model.py:305 relations/model.py:418
+#: relations/model.py:315 relations/model.py:428
 msgid "This relation type has a role with this name already: "
 msgstr "Dieser Relationstyp hat schon eine Rolle mit diesem Namen: "
 
-#: relations/ui_tree.py:260
+#: relations/ui_tree.py:267
 msgid "This type is in use"
 msgstr "Dieser Typ wird verwendet"
 
@@ -1004,13 +1155,26 @@ msgstr "Dieser Typ wird verwendet"
 msgid "Title"
 msgstr "Titel"
 
-#: relations/ui_overview.py:76
+#: relations/ui_overview.py:81
 msgid "To"
 msgstr "Bis"
 
-#: relations/ui_card.py:254 relations/ui_overview.py:141
-#: relations/ui_overview.py:64 relations/ui_overview.py:70
-#: relations/ui_overview.py:76 relations/ui_overview.py:124
+#: relations/ui_network.py:541
+msgid "To: %s"
+msgstr "Nach: %s"
+
+#: relations/ui_network.py:539
+msgid "To: everywhere"
+msgstr "Nach: überall"
+
+#: relations/ui_network.py:558
+msgid "Too many relations for one picture"
+msgstr "Zu viele Relationen für ein Bild"
+
+#: relations/ui_card.py:254 relations/ui_network.py:416
+#: relations/ui_overview.py:128 relations/ui_overview.py:141
+#: relations/ui_overview.py:69 relations/ui_overview.py:75
+#: relations/ui_overview.py:81
 msgid "Type"
 msgstr "Typ"
 
@@ -1018,24 +1182,32 @@ msgstr "Typ"
 msgid "Undirected"
 msgstr "Ungerichtet"
 
-#: relations/model.py:243 relations/model.py:712
+#: relations/model.py:253 relations/model.py:722
 msgid "Unknown item type: "
 msgstr "Unbekannte Elementart: "
 
-#: relations/model.py:669
+#: relations/model.py:679
 msgid "Unknown passage kind: "
 msgstr "Unbekannte Art der Fundstelle: "
 
-#: relations/model.py:457
+#: relations/model.py:467
 msgid "Unknown status: "
 msgstr "Unbekannter Status: "
 
+#: relations/views.py:379
+msgid "Web page"
+msgstr "Webseite"
+
 #: relations/ui_card.py:171 relations/ui_card.py:172
-#: relations/ui_overview.py:141 relations/ui_overview.py:64
+#: relations/ui_overview.py:141 relations/ui_overview.py:69
 msgid "Weight"
 msgstr "Gewicht"
 
-#: relations/views.py:463
+#: relations/report.py:129
+msgid "Weight: %s"
+msgstr "Gewicht: %s"
+
+#: relations/views.py:540
 msgid "What should happen to the relations?"
 msgstr "Was soll mit den Relationen passieren?"
 
@@ -1055,11 +1227,15 @@ msgstr "Ohne Gruppe"
 msgid "Without the condition the dependent does not occur."
 msgstr "Ohne die Bedingung tritt das Bedingte nicht ein."
 
-#: relations/model.py:545
+#: relations/model.py:555
 msgid "Without title"
 msgstr "Ohne Titel"
 
-#: relations/views.py:460
+#: relations/views.py:379
+msgid "Word document"
+msgstr "Word-Dokument"
+
+#: relations/views.py:537
 msgid "and %d more"
 msgstr "und %d weitere"
 
@@ -1143,7 +1319,7 @@ msgstr "keine Höchstzahl"
 msgid "optional"
 msgstr "optional"
 
-#: relations/ui_common.py:150
+#: relations/report.py:147 relations/ui_common.py:150
 msgid "position has to be checked"
 msgstr "Position prüfen"
 
@@ -1151,15 +1327,19 @@ msgstr "Position prüfen"
 msgid "strengthens"
 msgstr "verstärkt"
 
+#: relations/ui_network.py:423
+msgid "up to %d steps"
+msgstr "bis zu %d Schritte"
+
 #: relations/templates.py:42
 msgid "weakens"
 msgstr "schwächt ab"
 
-#: relations/ui_overview.py:67
+#: relations/ui_overview.py:72
 msgid "yes"
 msgstr "ja"
 
-#: relations/ui_tree.py:261
+#: relations/ui_tree.py:268
 msgid ""
 "“%(name)s” has %(count)d relations. Delete them first or merge the type into"
 " another one."
@@ -1167,16 +1347,16 @@ msgstr ""
 "Zu „%(name)s“ gibt es noch Relationen (%(count)d). Lösche sie zuerst oder "
 "führe den Typ mit einem anderen zusammen."
 
-#: relations/model.py:859 relations/ui_common.py:258
+#: relations/model.py:869 relations/ui_common.py:294
 msgid "“%s”"
 msgstr "„%s“"
 
-#: relations/views.py:369
+#: relations/views.py:446
 msgid "“%s” and its list of evidence will be deleted. Codes and codings stay."
 msgstr ""
 "„%s“ und die Liste der Belege werden gelöscht. Codes und Codierungen "
 "bleiben."
 
-#: relations/ui_tree.py:263
+#: relations/ui_tree.py:270
 msgid "“%s” will be deleted."
 msgstr "„%s“ wird gelöscht."

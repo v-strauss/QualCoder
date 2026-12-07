@@ -216,11 +216,18 @@ class RelationTree(w.Pane):
         menu = QtWidgets.QMenu(self)
         if kind == 'relation':
             menu.addAction(tr("Open")).triggered.connect(lambda: self.views.open_relation(id_))
+            menu.addAction(tr("Report …")).triggered.connect(
+                lambda: self.views.export_report([id_], self.views.model.relation_label(id_), self))
             menu.addAction(tr("Delete …")).triggered.connect(lambda: self.views.delete_relation(id_))
         elif kind == 'type':
             menu.addAction(tr("New relation of this type")).triggered.connect(
                 lambda: self.views.open_relation(None, rtid=id_))
             menu.addAction(tr("Edit type …")).triggered.connect(lambda: self.edit_type(id_))
+            relids = [r.relid for r in self.views.model.list_relations(rtid=id_)]
+            action = menu.addAction(tr("Report …"))
+            action.triggered.connect(
+                lambda: self.views.export_report(relids, self.views.model.get_type(id_).name, self))
+            action.setEnabled(bool(relids))
             menu.addAction(tr("Merge into another type …")).triggered.connect(lambda: self.merge_type(id_))
             menu.addAction(tr("Delete type …")).triggered.connect(lambda: self.delete_type(id_))
         elif kind == 'group':

@@ -542,7 +542,8 @@ def test_code_tree_menu(opened, qtbot):
     menu = QtWidgets.QMenu()
     menu.addAction("Rename")
     code_tree.menu_requested.emit(menu, item)
-    assert menu_texts(menu)[:3] == ["Code profile", "New relation with this member …", "Add to relation in progress"]
+    assert menu_texts(menu)[:4] == ["Code profile", "Show in the network", "New relation with this member …",
+                                    "Add to relation in progress"]
     menu.actions()[0].trigger()
     qtbot.waitUntil(lambda: rel_views.profile.item == ('category', ids['Arbeit']))
     assert not rel_views.docks['profile'].isHidden()
