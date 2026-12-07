@@ -41,6 +41,7 @@ uv run python tools/make_perf_project.py        # NFR-03 timings with 200 source
 
 ## Level 2 in code
 - Read and write relation tables only through `relations/model.py` (`RelationsModel`), never with SQL in dialogs.
+- The views are `relations/ui_*.py`; `relations/views.py` (`RelationViews`, `app.relation_views`) owns docks, menu and shortcuts. Call `views.changed()` after every write.
 - Fork strings use `tr()` from `fork_i18n.py`; run `tools/build_fork_i18n.py` and add the German text to `i18n/fork/de.po` (a test fails on untranslated strings).
 
 ## Design
