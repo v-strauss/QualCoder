@@ -902,6 +902,7 @@ class CodeTreeController(QtCore.QObject):
         ok = ui.exec()
         if not ok:
             return
+        if not relations_hooks.confirm_delete(self.app, cids): return  # FORK-HOOK(KON-02)
         cur = self.app.conn.cursor()
         try:
             for cid in cids:
@@ -1028,6 +1029,7 @@ class CodeTreeController(QtCore.QObject):
         ok = ui.exec()
         if not ok:
             return
+        if not relations_hooks.confirm_delete(self.app, cids, catids): return  # FORK-HOOK(KON-02)
         try:
             for cid in cids:
                 cur.execute("delete from code_text where cid=?", [cid, ])
@@ -1450,6 +1452,7 @@ class CodeTreeController(QtCore.QObject):
         if not ok:
             return
         category = ui.get_selected()
+        if category['catid'] is None and not relations_hooks.confirm_delete(self.app, (), [catid]): return  # FORK-HOOK(KON-02)
         try:
             # Always record merge info in target category memo
             source_cat = None

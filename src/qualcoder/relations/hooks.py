@@ -93,3 +93,57 @@ def merge_projects(merger) -> None:
     report = exchange.import_data(merger.conn_d, data, owner, autocommit=False,
                                   merge_source=Path(merger.path_s).name)
     merger.summary_msg += exchange.report_text(report) + "\n"
+
+
+# ---- level 2 in the views (M2) ---------------------------------------------------------------
+# The views are reached through app.relation_views. Without a main window (tests, tools) there
+# are none, and QualCoder behaves as before.
+
+def text_menu(dialog, menu, position) -> None:
+    """FORK-HOOK(UI-03), called before "Code text" shows its context menu."""
+
+    _context_menu(dialog, menu, position)
+
+
+def pdf_menu(dialog, menu, position) -> None:
+    """FORK-HOOK(UI-03), called before "Code PDF" shows its context menu."""
+
+    _context_menu(dialog, menu, position)
+
+
+def _context_menu(dialog, menu, position) -> None:
+    evidence = getattr(dialog, 'relation_evidence', None)
+    if evidence is not None:
+        evidence.views.extend_context_menu(evidence, menu, position)
+
+
+def pdf_marks(dialog) -> None:
+    """FORK-HOOK(UI-03), called after "Code PDF" has built its marks."""
+
+    evidence = getattr(dialog, 'relation_evidence', None)
+    if evidence is not None:
+        evidence.draw()
+
+
+def pdf_tooltip(dialog, page_idx, point, global_pos) -> bool:
+    """FORK-HOOK(UI-03): True when a tooltip with relations is shown."""
+
+    evidence = getattr(dialog, 'relation_evidence', None)
+    return evidence is not None and evidence.tooltip(page_idx, point, global_pos)
+
+
+def confirm_delete(app, cids=(), catids=()) -> bool:
+    """FORK-HOOK(KON-02), called after the user confirmed deleting codes or categories and before
+    it happens: asks what becomes of their relations. False stops the deletion."""
+
+    views = getattr(app, 'relation_views', None)
+    return views is None or views.confirm_delete(cids, catids)
+
+
+def confirm_organiser_delete(app, model: list[dict]) -> bool:
+    """FORK-HOOK(KON-02), the same question before the code organiser applies its changes.
+    A category merged into the top level has no target, so it is a deletion too."""
+
+    deleted = [item for item in model if item.get('delete') is True]
+    return confirm_delete(app, [i['cid'] for i in deleted if i.get('cid') is not None],
+                          [i['catid'] for i in deleted if i.get('cid') is None and i.get('merged_into_catid') is None])

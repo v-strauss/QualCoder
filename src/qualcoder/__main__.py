@@ -112,6 +112,7 @@ from qualcoder.report_relations import DialogReportRelations
 from qualcoder.report_sql import DialogSQL
 from qualcoder.dialog_text_stats import DialogTextStats
 from qualcoder import fork_migrations  # FORK-HOOK(DAT-05)
+from qualcoder.relations import views as relation_views  # FORK-HOOK(DES-05)
 from qualcoder.rqda import RqdaImport
 from qualcoder.settings import DialogSettings
 from qualcoder.special_functions import DialogSpecialFunctions
@@ -1033,6 +1034,7 @@ Click "Yes" to start now.')
         self.apply_main_tabs_position()
         self.init_project_panel()
         self.update_ai_menu_options()
+        relation_views.install(self)  # FORK-HOOK(DES-05)
 
     def init_project_panel(self):
         """Wire the project cards, recent projects list and log toggle in the Project tab."""
@@ -2918,6 +2920,7 @@ Click "Yes" to start now.')
         self.clear_tab_widgets(tab_widget, show_placeholder=ui is None)
         if ui is not None:
             contents.addWidget(ui)
+            relation_views.dialog_opened(self, ui)  # FORK-HOOK(UI-03)
         return True
 
     def confirm_leave_unsaved(self, tab_widgets=None):
@@ -4038,6 +4041,7 @@ Click "Yes" to start now.')
         self.request_project_summary_update()
         self.ui.tabWidget.setCurrentWidget(self.ui.tab_action_log)
         self.show_menu_options()
+        relation_views.project_opened(self)  # FORK-HOOK(DES-05)
         self.external_mcp.sync_with_application_state()
         self._project_open_step(progress, 5, _("Project opened"))
 
@@ -4120,6 +4124,7 @@ Click "Yes" to start now.')
         Remove widgets from tabs, clear dialog list. Close app connection.
         Delete old backups. Hide menu options. """
 
+        relation_views.project_closed(self)  # FORK-HOOK(DES-05)
         self.app.ai_mcp_server.reset_project_state()
         self.journal_display = None
         self.close_segment_links()

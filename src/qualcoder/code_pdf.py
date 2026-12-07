@@ -52,6 +52,7 @@ from .helpers import Message, init_persistent_tree_header, annotations_tooltip_h
 from .GUI.ui_dialog_code_pdf import Ui_Dialog_code_pdf
 from .GUI.ui_link_coded import Ui_Dialog_link_coded
 from .memo import DialogMemo
+from .relations import hooks as relations_hooks  # FORK-HOOK(UI-03)
 from .report_attributes import DialogSelectAttributeParameters
 from .ris import Ris
 from .select_items import DialogSelectItems
@@ -2655,6 +2656,7 @@ class DialogCodePdf(QtWidgets.QWidget):
                     for rect in self.rects_for_range(page_idx, p0, p1):
                         self.view.items_[page_idx].annot_marks.append((rect, note))
                         self._marked_pages.add(page_idx)
+        relations_hooks.pdf_marks(self)  # FORK-HOOK(UI-03)
         for idx in affected | self._marked_pages:
             if idx < len(self.view.items_):
                 self.view.items_[idx].update()
@@ -2880,6 +2882,7 @@ class DialogCodePdf(QtWidgets.QWidget):
         return notes_here
 
     def maybe_tooltip(self, page_idx, point, global_pos):
+        if relations_hooks.pdf_tooltip(self, page_idx, point, global_pos): return  # FORK-HOOK(UI-03)
         texts_here, areas_here = self._codings_at(page_idx, point)
         notes_here = self._annotations_at(page_idx, point)
         if not texts_here and not areas_here and not notes_here:
@@ -4539,6 +4542,7 @@ class DialogCodePdf(QtWidgets.QWidget):
         if self.view.single_page_mode:  # rotation is a single-page reading aid
             action_rotate_ccw = menu.addAction(_("Rotate page 90° left"))
             action_rotate_cw = menu.addAction(_("Rotate page 90° right"))
+        relations_hooks.pdf_menu(self, menu, viewport_pos)  # FORK-HOOK(UI-03)
         action = menu.exec(global_pos)
         if action is None:
             return
