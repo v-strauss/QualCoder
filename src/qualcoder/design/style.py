@@ -92,6 +92,7 @@ def stylesheet(theme: Theme, base_size: int = t.DEFAULT_POINT_SIZE) -> str:
     font = QtGui.QFont(font_family(), t.point_size('text', base_size))
     inner = max(t.CONTROL_HEIGHT - 12, QtGui.QFontMetrics(font).height())
     size = {step: t.point_size(step, base_size) for step in t.TEXT_STEPS}
+    title_height = QtGui.QFontMetrics(QtGui.QFont(font_family(), size['title'], 700)).height() + 2
     labels = "\n".join(f'QLabel[kind="{step}"] {{ font-size: {size[step]}pt; font-weight: {weight}; }}'
                        for step, (_, weight) in t.TEXT_STEPS.items())
     states = "\n".join(
@@ -165,9 +166,11 @@ QPlainTextEdit, QTextEdit {{ background: {c.surface_alt}; border: 1px solid tran
     selection-color: {c.on_accent}; }}
 QPlainTextEdit:focus, QTextEdit:focus {{ border: 2px solid {c.accent}; padding: 5px; }}
 QLineEdit[kind="bare"], QPlainTextEdit[kind="bare"], QTextEdit[kind="document"], QLineEdit[kind="bare"]:focus,
-QPlainTextEdit[kind="bare"]:focus, QTextEdit[kind="document"]:focus {{ background: transparent; border: none;
+QLineEdit[kind="title"], QLineEdit[kind="title"]:focus, QPlainTextEdit[kind="bare"]:focus, QTextEdit[kind="document"]:focus {{ background: transparent; border: none;
     border-radius: 0; padding: 0; }}
 QLineEdit[kind="bare"] {{ font-size: {size['heading']}pt; font-weight: 600; }}
+QLineEdit[kind="title"] {{ font-size: {size['title']}pt; font-weight: 700; min-height: {title_height}px; }}
+QLineEdit[kind="bare"]:hover, QLineEdit[kind="title"]:hover {{ background: {c.surface_alt}; }}
 QCheckBox {{ spacing: {t.SPACE_S}px; background: transparent; }}
 QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {c.border_strong}; border-radius: 4px;
     background: transparent; }}

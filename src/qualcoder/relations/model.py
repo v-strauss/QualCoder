@@ -206,6 +206,18 @@ def _passage(row) -> Passage:
     return p
 
 
+def source_kind(mediapath: str | None) -> str:
+    """text, pdf, image, audio or video, from source.mediapath."""
+
+    mediapath = mediapath or ""
+    if mediapath.split(":", 1)[-1].lower().endswith(".pdf"):  # linked files: "docs:/Users/…"
+        return 'pdf'
+    for prefix in ('images', 'audio', 'video'):
+        if mediapath.startswith((f"/{prefix}/", f"{prefix}:")):
+            return prefix.rstrip('s')
+    return 'text'
+
+
 class RelationsModel:
     """Repository for relation types, roles, relations, members, passages and evidence."""
 
@@ -910,13 +922,7 @@ class RelationsModel:
         row = self._one("SELECT name, ifnull(mediapath, '') FROM source WHERE id = ?", [fid])
         if row is None:
             return "", 'text'
-        path = row[1].split(":", 1)[-1].lower()  # linked files: "images:/Users/…"
-        if path.endswith(".pdf"):
-            return row[0], 'pdf'
-        for prefix in ('images', 'audio', 'video'):
-            if row[1].startswith((f"/{prefix}/", f"{prefix}:")):
-                return row[0], prefix.rstrip('s')
-        return row[0], 'text'
+        return row[0], source_kind(row[1])
 
     def source_file(self, fid: int) -> tuple[str, str]:
         """Media path and text of a source."""

@@ -43,6 +43,9 @@ ICONS = {
     'success': 'mdi6.check-circle-outline', 'direction': 'mdi6.arrow-right',
     'network': 'mdi6.graph-outline', 'zoom_in': 'mdi6.magnify-plus-outline', 'zoom_out': 'mdi6.magnify-minus-outline',
     'zoom_fit': 'mdi6.fit-to-page-outline',
+    'library': 'mdi6.inbox-outline', 'topics': 'mdi6.view-dashboard-outline', 'link': 'mdi6.link-variant',
+    'note': 'mdi6.note-plus-outline', 'drop': 'mdi6.tray-arrow-down', 'full': 'mdi6.view-split-vertical',
+    'swap': 'mdi6.swap-horizontal',
     'light': 'mdi6.white-balance-sunny', 'dark': 'mdi6.weather-night', 'system': 'mdi6.theme-light-dark',
 }
 

@@ -63,13 +63,13 @@ def font(view: QtWidgets.QWidget, step: str) -> QtGui.QFont:
     return result
 
 
-class _NodeItem(QtWidgets.QGraphicsItem):
+class NodeItem(QtWidgets.QGraphicsItem):
     """What boxes and circles have in common: they can be moved and take their lines with them."""
 
     def __init__(self, view: "Canvas", node: Node):
         super().__init__()
         self.view, self.node = view, node
-        self.lines: list[_LineItem] = []
+        self.lines: list[LineItem] = []
         self.setFlag(self.GraphicsItemFlag.ItemIsMovable)
         self.setFlag(self.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -79,22 +79,24 @@ class _NodeItem(QtWidgets.QGraphicsItem):
         if change == self.GraphicsItemChange.ItemPositionHasChanged:
             for line in self.lines:
                 line.follow()
+            self.view.node_moved(self)
         return super().itemChange(change, value)
 
     def outline(self) -> QtGui.QPainterPath:
         raise NotImplementedError
 
 
-class BoxItem(_NodeItem):
+class BoxItem(NodeItem):
     """A code, category or passage."""
 
     def __init__(self, view: "Canvas", node: Node, info: ItemInfo):
         super().__init__(view, node)
         self.info, self.font = info, font(view, 'text')
         metrics = QtGui.QFontMetricsF(self.font)
-        self.text = metrics.elidedText(info.name, Qt.TextElideMode.ElideRight, TEXT_WIDTH)
-        height = metrics.height() + 10
-        width = metrics.horizontalAdvance(self.text) + t.ICON_SIZE + t.SPACE_S + 2 * t.SPACE_M
+        self.text = w.fold(info.name, metrics, TEXT_WIDTH)
+        lines = self.text.split("\n")
+        height = len(lines) * metrics.height() + 10
+        width = max(metrics.horizontalAdvance(line) for line in lines) + t.ICON_SIZE + t.SPACE_S + 2 * t.SPACE_M
         self.rect = QtCore.QRectF(-width / 2, -height / 2, width, height)
         self.setToolTip(f"{item_kind(info.item_type)}: {info.name}" + (f"\n{info.place}" if info.place else ""))
 
@@ -107,7 +109,7 @@ class BoxItem(_NodeItem):
         return path
 
     def paint(self, painter, option, widget=None):
-        theme, chosen = self.view.theme, self.node == self.view.chosen
+        theme, chosen = self.view.theme, self.node in (self.view.chosen, self.view.target)
         painter.setPen(QtGui.QPen(QtGui.QColor(theme.accent if chosen else theme.border), 2 if chosen else 1))
         painter.setBrush(QtGui.QColor(theme.selected if chosen else theme.surface_alt))
         painter.drawPath(self.outline())
@@ -122,7 +124,7 @@ class BoxItem(_NodeItem):
                          Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.text)
 
 
-class CircleItem(_NodeItem):
+class CircleItem(NodeItem):
     """A relation: circle in the colour of its type with the number of evidence, and the name of the type."""
 
     def __init__(self, view: "Canvas", node: Node, relation: RelationSummary, label: str, color: str | None):
@@ -177,10 +179,10 @@ class CircleItem(_NodeItem):
         painter.drawText(self.name, Qt.AlignmentFlag.AlignCenter, self.text)
 
 
-class _LineItem(QtWidgets.QGraphicsItem):
+class LineItem(QtWidgets.QGraphicsItem):
     """Line from a relation to a member, with the role. An arrow shows where a direction leads."""
 
-    def __init__(self, view: "Canvas", circle: CircleItem, member: _NodeItem, roles: list[str], arrow: bool):
+    def __init__(self, view: "Canvas", circle: CircleItem, member: NodeItem, roles: list[str], arrow: bool):
         super().__init__()
         self.view, self.circle, self.member, self.arrow = view, circle, member, arrow
         self.font = font(view, 'hint')
@@ -192,7 +194,7 @@ class _LineItem(QtWidgets.QGraphicsItem):
         self.follow()
 
     @staticmethod
-    def _border(item: _NodeItem, other: QtCore.QPointF) -> QtCore.QPointF:
+    def _border(item: NodeItem, other: QtCore.QPointF) -> QtCore.QPointF:
         """Where the line between two middles leaves a node."""
 
         inside, outside = item.pos(), other
@@ -212,7 +214,7 @@ class _LineItem(QtWidgets.QGraphicsItem):
         self.line = QtCore.QLineF(start, end)
         width, height = self.metrics.horizontalAdvance(self.text) + 6, self.metrics.height()
         self.label = QtCore.QRectF(0, 0, width, height)
-        name = self.circle.name.translated(self.circle.pos())
+        name = getattr(self.circle, 'name', QtCore.QRectF()).translated(self.circle.pos())
         for share in (0.5, 0.56, 0.62, 0.68, 0.74):  # beside the name of the type
             self.label.moveCenter(self.line.pointAt(share))
             if not self.label.intersects(name):
@@ -234,7 +236,7 @@ class _LineItem(QtWidgets.QGraphicsItem):
             painter.setBrush(QtGui.QColor(theme.border_strong))
             painter.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(0, 0), QtCore.QPointF(-9, -4), QtCore.QPointF(-9, 4)]))
             painter.restore()
-        if self.line.length() > self.label.height() + 14:
+        if self.text and self.line.length() > self.label.height() + 14:
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QtGui.QColor(theme.window))
             painter.drawRect(self.label)
@@ -253,8 +255,9 @@ class Canvas(QtWidgets.QGraphicsView):
     def __init__(self, pane: w.Pane):
         super().__init__()
         self.pane = pane
-        self.items_by_node: dict[Node, _NodeItem] = {}
+        self.items_by_node: dict[Node, NodeItem] = {}
         self.chosen: Node | None = None
+        self.target: Node | None = None  # node that something is being dragged onto
         self._pressed: QtCore.QPoint | None = None
         self._clicked: Node | None = None
         self._fitted = True  # until somebody zooms, the picture always fills the view
@@ -278,6 +281,9 @@ class Canvas(QtWidgets.QGraphicsView):
     @property
     def base_size(self) -> int:
         return self.pane.base_size
+
+    def node_moved(self, item: NodeItem) -> None:
+        """For views that have more to do when a node moves."""
 
     # ---- content ---------------------------------------------------------------------------
 
@@ -308,7 +314,7 @@ class Canvas(QtWidgets.QGraphicsView):
         for relation, member in network.lines():
             links = roles[relation, member]
             arrow = relation[1] in network.directed and any(link.order for link in links)
-            self.scene().addItem(_LineItem(self, self.items_by_node[relation], self.items_by_node[member],
+            self.scene().addItem(LineItem(self, self.items_by_node[relation], self.items_by_node[member],
                                            [link.role for link in links], arrow))
         if self.chosen not in self.items_by_node:
             self.chosen = None
@@ -330,7 +336,10 @@ class Canvas(QtWidgets.QGraphicsView):
     # ---- zoom ------------------------------------------------------------------------------
 
     def fit(self) -> None:
-        bounds = self.scene().itemsBoundingRect().adjusted(-t.SPACE_XL, -t.SPACE_XL, t.SPACE_XL, t.SPACE_XL)
+        bounds = QtCore.QRectF()
+        for item in self.items_by_node.values():
+            bounds |= item.sceneBoundingRect()
+        bounds.adjust(-t.SPACE_XL, -t.SPACE_XL, t.SPACE_XL, t.SPACE_XL)
         self.fitInView(bounds, Qt.AspectRatioMode.KeepAspectRatio)
         if self.transform().m11() > 1:
             self.resetTransform()
@@ -378,7 +387,7 @@ class Canvas(QtWidgets.QGraphicsView):
     # ---- mouse -----------------------------------------------------------------------------
 
     def node_at(self, position: QtCore.QPoint) -> Node | None:
-        return next((item.node for item in self.items(position) if isinstance(item, _NodeItem)), None)
+        return next((item.node for item in self.items(position) if isinstance(item, NodeItem)), None)
 
     def mousePressEvent(self, event):
         self._pressed = event.position().toPoint() if event.button() == Qt.MouseButton.LeftButton else None

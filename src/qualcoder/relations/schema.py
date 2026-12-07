@@ -111,8 +111,21 @@ TABLES_V1 = [
         date TEXT)""",
 ]
 
+# Map of the simple look (SIM-07, SIM-08): what lies on it and where, and free notes.
+TABLES_V2 = [
+    """CREATE TABLE map_place (
+        item_type TEXT NOT NULL,
+        item_id INTEGER NOT NULL,
+        x REAL NOT NULL, y REAL NOT NULL,
+        PRIMARY KEY (item_type, item_id))""",
+    """CREATE TABLE map_note (
+        noteid INTEGER PRIMARY KEY AUTOINCREMENT,
+        text TEXT NOT NULL,
+        owner TEXT, date TEXT)""",
+]
+
 # Bump when a trigger changes: ensure_triggers() then drops and recreates all of them.
-TRIGGER_VERSION = 1
+TRIGGER_VERSION = 2
 
 _INCOMPLETE = """EXISTS (SELECT 1 FROM rel_role ro WHERE ro.rtid = relation.rtid AND ro.min_count >
     (SELECT count(*) FROM relation_member m WHERE m.relid = relation.relid AND m.roleid = ro.roleid))"""
@@ -120,9 +133,11 @@ _INCOMPLETE = """EXISTS (SELECT 1 FROM rel_role ro WHERE ro.rtid = relation.rtid
 TRIGGERS = {
     # REL-13: deleting an item removes only its memberships.
     'fork_code_name_delete': """AFTER DELETE ON code_name BEGIN
-        DELETE FROM relation_member WHERE item_type = 'code' AND item_id = OLD.cid; END""",
+        DELETE FROM relation_member WHERE item_type = 'code' AND item_id = OLD.cid;
+        DELETE FROM map_place WHERE item_type = 'code' AND item_id = OLD.cid; END""",
     'fork_code_cat_delete': """AFTER DELETE ON code_cat BEGIN
-        DELETE FROM relation_member WHERE item_type = 'category' AND item_id = OLD.catid; END""",
+        DELETE FROM relation_member WHERE item_type = 'category' AND item_id = OLD.catid;
+        DELETE FROM map_place WHERE item_type = 'category' AND item_id = OLD.catid; END""",
     'fork_code_text_delete': """AFTER DELETE ON code_text BEGIN
         DELETE FROM relation_member WHERE item_type = 'ctid' AND item_id = OLD.ctid; END""",
     'fork_code_image_delete': """AFTER DELETE ON code_image BEGIN
@@ -138,7 +153,10 @@ TRIGGERS = {
     'fork_relation_delete': """AFTER DELETE ON relation BEGIN
         DELETE FROM relation_member WHERE relid = OLD.relid;
         DELETE FROM relation_evidence WHERE relid = OLD.relid;
-        DELETE FROM relation_member WHERE item_type = 'relation' AND item_id = OLD.relid; END""",
+        DELETE FROM relation_member WHERE item_type = 'relation' AND item_id = OLD.relid;
+        DELETE FROM map_place WHERE item_type = 'relation' AND item_id = OLD.relid; END""",
+    'fork_map_note_delete': """AFTER DELETE ON map_note BEGIN
+        DELETE FROM map_place WHERE item_type = 'note' AND item_id = OLD.noteid; END""",
     # A type or role in use cannot be deleted; relations are never deleted silently.
     'fork_rel_type_delete_guard': """BEFORE DELETE ON rel_type BEGIN
         SELECT RAISE(ABORT, 'relation type is in use')
@@ -179,6 +197,13 @@ def create_tables(conn: sqlite3.Connection) -> None:
     """Create the level 2 tables (fork migration 1). The caller handles the transaction."""
 
     for ddl in TABLES_V1:
+        conn.execute(ddl)
+
+
+def create_map_tables(conn: sqlite3.Connection) -> None:
+    """Create the tables of the simple look's map (fork migration 2)."""
+
+    for ddl in TABLES_V2:
         conn.execute(ddl)
 
 

@@ -56,9 +56,15 @@ def _migration_1(conn: sqlite3.Connection) -> None:
     schema.create_tables(conn)
 
 
+def _migration_2(conn: sqlite3.Connection) -> None:
+    """Map of the simple look (SIM-07)."""
+    schema.create_map_tables(conn)
+
+
 # (version, description, function); append only, never change a released migration
 MIGRATIONS: list[tuple[int, str, Callable[[sqlite3.Connection], None]]] = [
     (1, "relation tables", _migration_1),
+    (2, "map of the simple look", _migration_2),
 ]
 LATEST = MIGRATIONS[-1][0]
 

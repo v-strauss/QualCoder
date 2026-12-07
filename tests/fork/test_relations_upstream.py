@@ -254,7 +254,7 @@ def test_new_and_old_projects_through_main_window(headless_main_window, tmp_path
     with sqlite3.connect(project / "data.qda") as conn:
         conn.execute("update project set databaseversion = 'v17'")
     conn = open_fork_project(headless_main_window, project)
-    assert conn.execute("select value from fork_meta where key = 'schema_version'").fetchone()[0] == "1"
+    assert conn.execute("select value from fork_meta where key = 'schema_version'").fetchone()[0] == "2"
     names = sorted(p.name for p in tmp_path.glob("old_BKUP_fork_*.sqlite"))
     assert len(names) == 2 and "qualcoder-v17" in names[0] + names[1]
     shutil.rmtree(project)

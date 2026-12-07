@@ -115,6 +115,11 @@ INK_DARK, INK_LIGHT = "#000000", "#ffffff"
 RELATION_COLORS = ("#c2571a", "#2f6fb5", "#8a4fa3", "#2e8559", "#b8336a", "#8c6d1f", "#4c5fc4", "#5f6b6d")
 
 
+# Colours for new codes in the simple look (SIM-04), soft enough to lie behind a text.
+CODE_COLORS = ("#f2b84b", "#7fb2e5", "#8fca8a", "#e58f8f", "#b79be0", "#6cc5bd", "#e8a06a", "#e38bbd", "#a9b665",
+               "#8fa3c8")
+
+
 def point_size(step: str, base: int = DEFAULT_POINT_SIZE) -> int:
     """Font size of a text step for the font size chosen in the settings."""
 

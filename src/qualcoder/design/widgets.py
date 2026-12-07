@@ -668,6 +668,20 @@ class Tree(QtWidgets.QTreeWidget):
         super().drawRow(painter, option, index)
 
 
+def fold(text: str, metrics: QtGui.QFontMetrics | QtGui.QFontMetricsF, width: float, lines: int = 2) -> str:
+    """Break a name into lines of this width; what does not fit into the last one is cut off."""
+
+    words, found = text.split(), [""]
+    while words:
+        longer = f"{found[-1]} {words[0]}".strip()
+        if len(found) == lines or not found[-1] or metrics.horizontalAdvance(longer) <= width:
+            found[-1] = longer
+            words.pop(0)
+        else:
+            found.append("")
+    return "\n".join(metrics.elidedText(line, Qt.TextElideMode.ElideRight, int(width + 1)) for line in found)
+
+
 def fill_row(item: QtWidgets.QTreeWidgetItem, count: int | None = None, color: str | None = None,
              icon_name: str | None = None, warning: str = "", bold: bool = False, code: bool = False,
              note: str = "") -> QtWidgets.QTreeWidgetItem:
